@@ -76,6 +76,15 @@ function callerIntent(reply){
   const words=reply.toLowerCase().replace(/ё/g,'е').match(/[а-я0-9]+/g)?.join(' ')||'';
   const afterGreeting=words.replace(/^(?:(?:здравствуйте|здравствуй|здрасьте|привет|добрый день|доброе утро|добрый вечер|алло|слушаю вас) +)+/,'');
   if(/не (?:пере)?звоните|больше не (?:звонить|беспокоить)|уберите (?:мой )?номер/.test(words)) return 'optout';
+  const accepts=/(?:^| )(?:без проблем|не против|почему бы и нет|вполне|договорились|устраивает|подойдет|согласен|согласна)(?: |$)/.test(words);
+  const wantsBot=/без (?:администратора|оператора)|(?:лучше|давайте) с вами|вы (?:можете|сможете) (?:сами )?(?:помочь|подсказать)/.test(words);
+  if(call.choices.includes('handoff') && wantsBot) return 'resume';
+  if(call.choices.includes('confirmLater') && /не завтра|завтра не|сегодня лучше/.test(words)) return;
+  if(call.choices.includes('talk') && /за рулем|на совещании|не сейчас|занята|руки заняты/.test(words)) return 'later';
+  if(call.choices.includes('talk') && /говорите|слушаю вас|я на связи|есть минутка/.test(words) && !/не говорите|не слушаю/.test(words)) return 'talk';
+  if(call.stage<=1 && /почем|во сколько обойдется|сколько (?:будет|стоят)|абонемент.*стоит|тариф/.test(words)) return 'price';
+  if(call.stage<=1 && /попробовать|первое посещение|привести (?:сына|дочь|ребенка)|расписани/.test(words)) return 'trial';
+  if(call.choices.includes('handoff') && /пусть (?:мне )?(?:позвон|свяж)|передавайте|жду звонка/.test(words) && !/не передавайте|не жду/.test(words)) return 'handoff';
   if(call.choices.includes('handoff')){
     const dialogueVerb='(?:поговор|разговар|обща|пообща|продолж|обсу[дж])[а-я]*';
     const withBot='(?:с вами|с тобой|с ботом)';
@@ -86,7 +95,7 @@ function callerIntent(reply){
     if(ending||negated) return 'finish';
     if(withBotEitherOrder.test(words)||/(?:давайте|можем) (?:лучше |тогда )?продолжим|(?:^| )(?:вы сами|сами можете)(?: |$)/.test(words)) return 'resume';
   }
-  if(/не актуаль|не интерес|не нужно|не надо/.test(words)) return 'finish';
+  if(/не актуаль|не интерес|не нужно|не надо/.test(words) && !/не нужно ли/.test(words)) return 'finish';
   if(/перезвон|(?:^| )не ?удобно(?: |$)|позже|сейчас не могу|не могу (?:сейчас |пока )?(?:говорить|разговаривать)|не до разговора|нет времени|я занят/.test(words)){
     return call.choices.includes('confirmLater')?'confirmLater':'later';
   }
@@ -100,6 +109,8 @@ function callerIntent(reply){
     if(/не (?:подходит|согласен|согласна)/.test(words)&&call.choices.includes('finish')&&!(call.trial&&Object.keys(trialFields(reply)).length)) return 'finish';
     return;
   }
+  if(accepts && !/не (?:устраивает|подойдет|согласен|согласна)|не сейчас/.test(words))
+    return ['talk','confirmLater','handoff'].find(answer=>call.choices.includes(answer));
   if(/^(нет|не согласен|не подходит)( |$)/.test(afterGreeting)&&call.stage!==2){
     if(call.choices.includes('talk')) return 'later';
     if(call.choices.includes('finish')) return 'finish';
@@ -141,7 +152,7 @@ function openStage(phrases,answers){
       const correction=call.stage===3&&call.trial?trialFields(reply):{};
       const isCorrection=Object.keys(correction).length>0;
       const answer=callerIntent(reply);
-      if(!answer&&!isCorrection) return call.stage===0?'Удобно говорить сейчас или лучше перезвонить?':'Уточните ответ или попросите связать с администратором.';
+      if(!answer&&!isCorrection) return call.stage===0?'Удобно говорить сейчас или лучше перезвонить?':(call.stage===1?'Что вас интересует — занятие, цена или разговор с администратором?':call.choices.includes('confirmLater')?'Подойдёт звонок завтра?':'Передать ваш запрос администратору или продолжим разговор?');
       appendReply(phrase,reply);
       if(isCorrection&&!['optout','finish','staff','later','resume'].includes(answer)){
         Object.assign(call.trial,correction);
@@ -286,7 +297,7 @@ function listenToCaller(){
       reply.value=transcript;
       status.textContent=complete?'Можно дополнить ответ…':'Продолжайте ответ…';
       pauseTimer=setTimeout(()=>{
-        ready=true;
+        ready=complete;
         recognizer.stop();
       },complete?650:1400);
     },complete?550:1200);
