@@ -531,7 +531,7 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
     if(botAudio!==player) return;
     const key=keys.shift();
     if(!key){botAudio=null;return;}
-    player.src=botVoiceClips[key]+'?v=fitnessplus';
+    player.src=botVoiceClips[key]+'?v=fitnessplus-clear';
     player.play().catch(()=>{
       if(botAudio!==player) return;
       stopBotVoice();
