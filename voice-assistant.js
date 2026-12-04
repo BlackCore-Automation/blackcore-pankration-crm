@@ -67,8 +67,8 @@ function incomingDialog(){
 function startCall(phone,direction){
   stopBotVoice(); window.speechSynthesis?.cancel();
   const greeting=direction==='Входящий'
-    ? ['Здравствуйте! Я голосовой помощник клуба. Удобно сейчас говорить?','Добрый день! Это голосовой помощник клуба. Вам удобно уделить минуту?']
-    : ['Здравствуйте! Я голосовой помощник клуба. Перезваниваю по вашему обращению. Удобно говорить?','Добрый день! Это голосовой помощник клуба. Вы обращались к нам. Сейчас удобно поговорить?'];
+    ? ['Здравствуйте! Я голосовой помощник клуба «FitnessPlus». Удобно сейчас говорить?','Добрый день! Это голосовой помощник клуба «FitnessPlus». Вам удобно уделить минуту?']
+    : ['Здравствуйте! Я голосовой помощник клуба «FitnessPlus». Перезваниваю по вашему обращению. Удобно говорить?','Добрый день! Это голосовой помощник клуба «FitnessPlus». Вы обращались к нам. Сейчас удобно поговорить?'];
   call={phone,direction,stage:0,lines:[]};
   openStage(greeting,[['talk','Да, удобно'],['later','Перезвоните завтра'],['finish','Спасибо, уже не актуально'],...(direction==='Обратный'?[['noanswer','Нет ответа']]:[])]);
 }
@@ -471,11 +471,11 @@ function advanceCall(values){
   if(answer==='handoff') return closeCall('Передано администратору',call.slotLabel?'Передам администратору запрос на пробное: '+call.slotLabel+'. Он подтвердит время. До свидания!':'Спасибо! Передам вашу просьбу администратору. До свидания!');
 }
 const botVoiceClips={
-  "chatterbox-preview": "voice/preview-take-2.wav",
-  "Здравствуйте! Я голосовой помощник клуба. Удобно сейчас говорить?": "voice/greeting-1.wav",
-  "Добрый день! Это голосовой помощник клуба. Вам удобно уделить минуту?": "voice/greeting-2.wav",
-  "Здравствуйте! Я голосовой помощник клуба. Перезваниваю по вашему обращению. Удобно говорить?": "voice/greeting-3.wav",
-  "Добрый день! Это голосовой помощник клуба. Вы обращались к нам. Сейчас удобно поговорить?": "voice/greeting-4.wav",
+  "chatterbox-preview": "voice/preview-fitnessplus.wav",
+  "Здравствуйте! Я голосовой помощник клуба «FitnessPlus». Удобно сейчас говорить?": "voice/greeting-1.wav",
+  "Добрый день! Это голосовой помощник клуба «FitnessPlus». Вам удобно уделить минуту?": "voice/greeting-2.wav",
+  "Здравствуйте! Я голосовой помощник клуба «FitnessPlus». Перезваниваю по вашему обращению. Удобно говорить?": "voice/greeting-3.wav",
+  "Добрый день! Это голосовой помощник клуба «FitnessPlus». Вы обращались к нам. Сейчас удобно поговорить?": "voice/greeting-4.wav",
   "Какая секция вас интересует?": "voice/clip-008.mp3",
   "Какое направление хотите попробовать?": "voice/clip-009.mp3",
   "Сколько лет участнику?": "voice/clip-010.mp3",
@@ -531,7 +531,7 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
     if(botAudio!==player) return;
     const key=keys.shift();
     if(!key){botAudio=null;return;}
-    player.src=botVoiceClips[key]+'?v=take2';
+    player.src=botVoiceClips[key]+'?v=fitnessplus';
     player.play().catch(()=>{
       if(botAudio!==player) return;
       stopBotVoice();
