@@ -461,7 +461,6 @@ function advanceCall(values){
     const slot=slots[0];
     const label=slot?slot.section+', '+displayDay(slot.date)+' в '+slot.time:'';
     call.slotLabel=label;
-    call.slotVoice=slot;
     const details=' Возраст: '+age+'. Опыт: '+values.experience+'. Удобное время: '+values.preference+'.';
     call.task=slot?'Согласовать пробное занятие: '+label+'.'+details:'Подобрать группу: '+call.section+'.'+details;
     call.stage=3;
@@ -472,36 +471,18 @@ function advanceCall(values){
   if(answer==='handoff') return closeCall('Передано администратору',call.slotLabel?'Передам администратору запрос на пробное: '+call.slotLabel+'. Он подтвердит время. До свидания!':'Спасибо! Передам вашу просьбу администратору. До свидания!');
 }
 const botVoiceClips={
+  "chatterbox-preview": "voice/preview-take-2.wav",
   "Здравствуйте! Я голосовой помощник клуба. Удобно сейчас говорить?": "voice/greeting-1.wav",
   "Добрый день! Это голосовой помощник клуба. Вам удобно уделить минуту?": "voice/greeting-2.wav",
   "Здравствуйте! Я голосовой помощник клуба. Перезваниваю по вашему обращению. Удобно говорить?": "voice/greeting-3.wav",
   "Добрый день! Это голосовой помощник клуба. Вы обращались к нам. Сейчас удобно поговорить?": "voice/greeting-4.wav",
-  "chatterbox-preview": "voice/preview-take-2.wav",
-  "Удобно говорить сейчас или лучше перезвонить?": "voice/clip-005.mp3",
-  "Уточните ответ или попросите связать с администратором.": "voice/clip-006.mp3",
-  ":/любо|без разниц|неважно|все равно/.test(period)?": "voice/clip-007.mp3",
   "Какая секция вас интересует?": "voice/clip-008.mp3",
   "Какое направление хотите попробовать?": "voice/clip-009.mp3",
   "Сколько лет участнику?": "voice/clip-010.mp3",
   "Подскажите возраст того, кто будет заниматься.": "voice/clip-011.mp3",
   "Участник уже занимался единоборствами или придёт впервые?": "voice/clip-012.mp3",
   "Есть ли у участника опыт занятий?": "voice/clip-013.mp3",
-  "Когда удобнее заниматься: днём, вечером или в любое время?": "voice/clip-014.mp3",
   "В какое время вам удобнее прийти?": "voice/clip-015.mp3",
-  "Ответьте на вопрос, чтобы продолжить.": "voice/clip-016.mp3",
-  "Уточните ответ на текущий вопрос или попросите администратора.": "voice/clip-017.mp3",
-  "Браузер заблокировал микрофон. Разрешите доступ в настройках сайта. Если открыли демо внутри Codex, попробуйте открыть его в Chrome.": "voice/clip-018.mp3",
-  "В этом браузере заблокирована служба распознавания. Попробуйте открыть демо в Chrome.": "voice/clip-019.mp3",
-  "Микрофон недоступен. Проверьте устройство ввода и разрешение на микрофон в Windows.": "voice/clip-020.mp3",
-  "Служба распознавания не ответила. Проверьте подключение к интернету или введите реплику текстом.": "voice/clip-021.mp3",
-  "Речь не слышна. Прослушайте вопрос ещё раз и повторите ответ или введите его текстом.": "voice/clip-022.mp3",
-  "Браузер не поддерживает распознавание русского языка. Введите реплику текстом.": "voice/clip-023.mp3",
-  "Слушаю… Можно отвечать с паузами.": "voice/clip-024.mp3",
-  ". Можно ввести реплику текстом.": "voice/clip-025.mp3",
-  "Сеанс распознавания завершился. Можно продолжить голосом или дописать реплику.": "voice/clip-026.mp3",
-  "Не удалось запустить микрофон. Откройте демо в Chrome или введите реплику текстом.": "voice/clip-027.mp3",
-  "Два недозвона. Администратору нужно проверить контакт и решить, как связаться.": "voice/clip-028.mp3",
-  "Абонент не ответил.": "voice/clip-029.mp3",
   "Хорошо, уберу номер из очереди перезвонов. Спасибо, до свидания!": "voice/clip-030.mp3",
   "Спасибо, что сообщили. Хорошего дня!": "voice/clip-031.mp3",
   "Удобно, если мы перезвоним завтра?": "voice/clip-032.mp3",
@@ -511,153 +492,12 @@ const botVoiceClips={
   "Конечно, давайте продолжим. Что хотите уточнить?": "voice/clip-036.mp3",
   "Чем могу помочь? Хотите подобрать пробное занятие, узнать стоимость или поговорить с администратором?": "voice/clip-037.mp3",
   "Подскажите, вас интересует пробная тренировка, цены или помощь администратора?": "voice/clip-038.mp3",
-  "Уточнить стоимость у администратора и связаться с абонентом.": "voice/clip-039.mp3",
-  "Абонент просит поговорить с администратором.": "voice/clip-040.mp3",
   "Стоимость уточнит администратор. Можно передать ему ваш номер для ответа?": "voice/clip-041.mp3",
   "Могу передать администратору ваш номер. Вам подходит?": "voice/clip-042.mp3",
-  ". Передать администратору запрос на подтверждение?": "voice/clip-043.mp3",
   "По выбранным параметрам в расписании группы нет. Администратор может уточнить варианты. Передать запрос?": "voice/clip-044.mp3",
   "Спасибо! Передам вашу просьбу администратору. До свидания!": "voice/clip-045.mp3",
-  "slot-offer": "voice/clip-046.mp3",
-  "slot-confirm": "voice/clip-047.mp3",
-  "slot-check": "voice/clip-048.mp3",
-  "slot-end": "voice/clip-049.mp3",
-  "trial-generic": "voice/clip-050.mp3",
-  "end-generic": "voice/clip-051.mp3",
-  "section:Грэпплинг": "voice/clip-052.mp3",
-  "section:Саньда": "voice/clip-054.mp3",
-  "section:Самбо": "voice/clip-055.mp3",
-  "month:1": "voice/clip-056.mp3",
-  "month:2": "voice/clip-057.mp3",
-  "month:3": "voice/clip-058.mp3",
-  "month:4": "voice/clip-059.mp3",
-  "month:5": "voice/clip-060.mp3",
-  "month:6": "voice/clip-061.mp3",
-  "month:7": "voice/clip-062.mp3",
-  "month:8": "voice/clip-063.mp3",
-  "month:9": "voice/clip-064.mp3",
-  "month:10": "voice/clip-065.mp3",
-  "month:11": "voice/clip-066.mp3",
-  "month:12": "voice/clip-067.mp3",
-  "day:1": "voice/clip-068.mp3",
-  "day:2": "voice/clip-069.mp3",
-  "day:3": "voice/clip-070.mp3",
-  "day:4": "voice/clip-071.mp3",
-  "day:5": "voice/clip-072.mp3",
-  "day:6": "voice/clip-073.mp3",
-  "day:7": "voice/clip-074.mp3",
-  "day:8": "voice/clip-075.mp3",
-  "day:9": "voice/clip-076.mp3",
-  "day:10": "voice/clip-077.mp3",
-  "day:11": "voice/clip-078.mp3",
-  "day:12": "voice/clip-079.mp3",
-  "day:13": "voice/clip-080.mp3",
-  "day:14": "voice/clip-081.mp3",
-  "day:15": "voice/clip-082.mp3",
-  "day:16": "voice/clip-083.mp3",
-  "day:17": "voice/clip-084.mp3",
-  "day:18": "voice/clip-085.mp3",
-  "day:19": "voice/clip-086.mp3",
-  "day:20": "voice/clip-087.mp3",
-  "day:21": "voice/clip-088.mp3",
-  "day:22": "voice/clip-089.mp3",
-  "day:23": "voice/clip-090.mp3",
-  "day:24": "voice/clip-091.mp3",
-  "day:25": "voice/clip-092.mp3",
-  "day:26": "voice/clip-093.mp3",
-  "day:27": "voice/clip-094.mp3",
-  "day:28": "voice/clip-095.mp3",
-  "day:29": "voice/clip-096.mp3",
-  "day:30": "voice/clip-097.mp3",
-  "day:31": "voice/clip-098.mp3",
-  "hour:0": "voice/clip-099.mp3",
-  "hour:1": "voice/clip-100.mp3",
-  "hour:2": "voice/clip-101.mp3",
-  "hour:3": "voice/clip-102.mp3",
-  "hour:4": "voice/clip-103.mp3",
-  "hour:5": "voice/clip-104.mp3",
-  "hour:6": "voice/clip-105.mp3",
-  "hour:7": "voice/clip-106.mp3",
-  "hour:8": "voice/clip-107.mp3",
-  "hour:9": "voice/clip-108.mp3",
-  "hour:10": "voice/clip-109.mp3",
-  "hour:11": "voice/clip-110.mp3",
-  "hour:12": "voice/clip-111.mp3",
-  "hour:13": "voice/clip-112.mp3",
-  "hour:14": "voice/clip-113.mp3",
-  "hour:15": "voice/clip-114.mp3",
-  "hour:16": "voice/clip-115.mp3",
-  "hour:17": "voice/clip-116.mp3",
-  "hour:18": "voice/clip-117.mp3",
-  "hour:19": "voice/clip-118.mp3",
-  "hour:20": "voice/clip-119.mp3",
-  "hour:21": "voice/clip-120.mp3",
-  "hour:22": "voice/clip-121.mp3",
-  "hour:23": "voice/clip-122.mp3",
-  "minute:1": "voice/clip-123.mp3",
-  "minute:2": "voice/clip-124.mp3",
-  "minute:3": "voice/clip-125.mp3",
-  "minute:4": "voice/clip-126.mp3",
-  "minute:5": "voice/clip-127.mp3",
-  "minute:6": "voice/clip-128.mp3",
-  "minute:7": "voice/clip-129.mp3",
-  "minute:8": "voice/clip-130.mp3",
-  "minute:9": "voice/clip-131.mp3",
-  "minute:10": "voice/clip-132.mp3",
-  "minute:11": "voice/clip-133.mp3",
-  "minute:12": "voice/clip-134.mp3",
-  "minute:13": "voice/clip-135.mp3",
-  "minute:14": "voice/clip-136.mp3",
-  "minute:15": "voice/clip-137.mp3",
-  "minute:16": "voice/clip-138.mp3",
-  "minute:17": "voice/clip-139.mp3",
-  "minute:18": "voice/clip-140.mp3",
-  "minute:19": "voice/clip-141.mp3",
-  "minute:20": "voice/clip-142.mp3",
-  "minute:21": "voice/clip-143.mp3",
-  "minute:22": "voice/clip-144.mp3",
-  "minute:23": "voice/clip-145.mp3",
-  "minute:24": "voice/clip-146.mp3",
-  "minute:25": "voice/clip-147.mp3",
-  "minute:26": "voice/clip-148.mp3",
-  "minute:27": "voice/clip-149.mp3",
-  "minute:28": "voice/clip-150.mp3",
-  "minute:29": "voice/clip-151.mp3",
-  "minute:30": "voice/clip-152.mp3",
-  "minute:31": "voice/clip-153.mp3",
-  "minute:32": "voice/clip-154.mp3",
-  "minute:33": "voice/clip-155.mp3",
-  "minute:34": "voice/clip-156.mp3",
-  "minute:35": "voice/clip-157.mp3",
-  "minute:36": "voice/clip-158.mp3",
-  "minute:37": "voice/clip-159.mp3",
-  "minute:38": "voice/clip-160.mp3",
-  "minute:39": "voice/clip-161.mp3",
-  "minute:40": "voice/clip-162.mp3",
-  "minute:41": "voice/clip-163.mp3",
-  "minute:42": "voice/clip-164.mp3",
-  "minute:43": "voice/clip-165.mp3",
-  "minute:44": "voice/clip-166.mp3",
-  "minute:45": "voice/clip-167.mp3",
-  "minute:46": "voice/clip-168.mp3",
-  "minute:47": "voice/clip-169.mp3",
-  "minute:48": "voice/clip-170.mp3",
-  "minute:49": "voice/clip-171.mp3",
-  "minute:50": "voice/clip-172.mp3",
-  "minute:51": "voice/clip-173.mp3",
-  "minute:52": "voice/clip-174.mp3",
-  "minute:53": "voice/clip-175.mp3",
-  "minute:54": "voice/clip-176.mp3",
-  "minute:55": "voice/clip-177.mp3",
-  "minute:56": "voice/clip-178.mp3",
-  "minute:57": "voice/clip-179.mp3",
-  "minute:58": "voice/clip-180.mp3",
-  "minute:59": "voice/clip-181.mp3",
-  "time:17:30": "voice/clip-182.mp3",
-  "time:19:00": "voice/clip-183.mp3",
-  "time:18:30": "voice/clip-184.mp3",
-  "time:12:00": "voice/clip-185.mp3",
-  "slot-full:offer:грэпплинг:12-03:17:30": "voice/clip-187.mp3"
+  "schedule-offer": "voice/schedule-offer.wav",
+  "schedule-confirm": "voice/schedule-confirm.wav"
 };
 let botAudio;
 function stopBotVoice(){
@@ -670,20 +510,8 @@ function botVoiceKeys(phrase){
   if(Object.hasOwn(botVoiceClips,phrase)) return [phrase];
   const offer=phrase.startsWith('По расписанию подходит ');
   const confirmation=phrase.startsWith('Передам администратору запрос на пробное: ');
-  if((offer||confirmation)&&call.slotVoice){
-    const {section,date,time}=call.slotVoice;
-    const monthDay=date.slice(5);
-    const recordedSlot='slot-full:'+(offer?'offer:':'confirm:')+section.toLowerCase()+':'+monthDay+':'+time;
-    if(Object.hasOwn(botVoiceClips,recordedSlot)) return [recordedSlot];
-    const [,month,day]=date.split('-').map(Number);
-    const [hour,minute]=time.split(':').map(Number);
-    const keys=[offer?'slot-offer':'slot-confirm','section:'+section,'day:'+day,'month:'+month];
-    if(Object.hasOwn(botVoiceClips,'time:'+time)) keys.push('time:'+time);
-    else {keys.push('hour:'+hour);
-    if(minute) keys.push('minute:'+minute);}
-    keys.push(offer?'slot-check':'slot-end');
-    if(keys.every(key=>Object.hasOwn(botVoiceClips,key))) return keys;
-  }
+  if(offer) return ['schedule-offer'];
+  if(confirmation) return ['schedule-confirm'];
   return [];
 }
 function speakBot(phrase=call?.phrase,status=$('#playback-status')){
@@ -693,18 +521,8 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
   const keys=botVoiceKeys(phrase);
   stopBotVoice();
   listening?.abort();
-  if(!keys.length){
-    const synth=window.speechSynthesis;
-    const voice=synth?.getVoices().find(v=>/^ru\b/i.test(v.lang)&&/pavel|павел|dmitry|дмитрий|yuri|юрий/i.test(v.name));
-    if(voice&&typeof window.SpeechSynthesisUtterance==='function'){
-      const utterance=new SpeechSynthesisUtterance(phrase);
-      utterance.voice=voice;
-      utterance.lang='ru-RU';
-      utterance.rate=0.96;
-      synth.speak(utterance);
-    }else if(status){
-      status.textContent='Эта реплика доступна текстом: мужской голос для нового названия секции не найден.';
-    }
+  if(!keys.length||keys.some(key=>!Object.hasOwn(botVoiceClips,key))){
+    if(status) status.textContent='Реплика доступна в тексте.';
     return;
   }
   const player=new Audio();
@@ -713,7 +531,7 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
     if(botAudio!==player) return;
     const key=keys.shift();
     if(!key){botAudio=null;return;}
-    player.src=botVoiceClips[key];
+    player.src=botVoiceClips[key]+'?v=take2';
     player.play().catch(()=>{
       if(botAudio!==player) return;
       stopBotVoice();
