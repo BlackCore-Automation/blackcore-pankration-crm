@@ -399,6 +399,15 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
   .crumb span { display: none; }
 }
 
+
+.call-toolbar { display:flex; flex-wrap:wrap; gap:8px; }
+.call-copy { padding:0 22px 18px; line-height:1.55; }
+.call-copy ol { padding-left:22px; }
+.call-copy li { margin:8px 0; }
+.call-phrase { font-size:1.12rem; line-height:1.5; }
+.calls-stack { display:grid; gap:16px; }
+.dialog-body:has(.call-phrase) > label { display:grid; gap:8px; margin:12px 0; }
+.dialog-body:has(.call-phrase) details li { margin:5px 0; }
 </style>
 </head>
 <body>
@@ -443,6 +452,7 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
 </div>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <div id="toast" class="toast" role="status"></div>
+<script src="voice-assistant.js"></script>
 <script>
 
 'use strict';
@@ -454,12 +464,13 @@ const iconPaths = {
   schedule:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  calls:'<path d="M7 3H4a1 1 0 0 0-1 1c0 9 8 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2c-3-1-6-4-7-7l2-2z"/>',
   funnel:'<path d="M3 5h18l-7 8v5l-4 2v-7z"/>'
 };
 function icon(name) {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + iconPaths[name] + '</svg>';
 }
-const pages = {today:'Сегодня',leads:'Заявки',trials:'Пробные занятия',schedule:'Расписание',funnel:'Воронка'};
+const pages = {today:'Сегодня',leads:'Заявки',trials:'Пробные занятия',schedule:'Расписание',funnel:'Воронка',calls:'Голосовой бот'};
 const statuses = {new:'Новая',contacted:'Связались',booked:'Записан на пробное',attended:'Пришёл',paid:'Купил абонемент',missed:'Не дозвонились',rejected:'Отказ'};
 const leadLanes = [
   {label:'Новая заявка', statuses:['new']},
@@ -629,14 +640,17 @@ function leadTable(leads,compact=false) {
 function renderToday() {
   const date=today();
   const newLeads=leadsSorted().filter(l=>l.status==='new');
-  const callbacks=data.leads.filter(l=>isCallback(l,date)).sort((a,b)=>a.follow.localeCompare(b.follow));
+  const callbacks=callbackItems();
   const trials=data.trials.filter(t=>t.date===date && t.outcome==='booked').sort((a,b)=>a.time.localeCompare(b.time));
   const counts=[
-    [callbacks.length,'Перезвонить','nav:leads:callback'],
+    [callbacks.length,'Перезвонить','nav:calls'],
     [trials.length,'Пробные сегодня','nav:trials:today'],
     [newLeads.length,'Новые заявки','nav:leads:new']
   ];
-  const follow=callbacks.map(l=>'<div class="mini"><span class="avatar">'+e(l.name.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase())+'</span><div class="mini-content">'+leadLink(l)+'<span class="row-sub">'+e(l.phone)+'</span></div>'+callbackBadge(l,date)+'</div>').join('');
+  const follow=callbacks.map(item=>'<div class="mini"><div class="mini-content">'+
+    (item.name?leadLink(data.leads.find(lead=>lead.id===item.id)):e(item.phone))+
+    '<span class="row-sub">'+e(item.name?item.phone:item.source)+'</span></div>'+
+    more('Перезвонить','callback:'+e(item.id))+'</div>').join('');
   const lessons=trials.map(t=>{
     const l=data.leads.find(item=>item.id===t.lead);
     return '<div class="mini"><span class="timebox">'+e(t.time)+'</span><div class="mini-content">'+more(l.name,'trial:'+e(t.id))+'<span class="row-sub">'+e(t.section)+' · '+e(t.age)+'</span></div></div>';
@@ -647,7 +661,7 @@ function renderToday() {
     '<div class="stats" role="group" aria-label="Задачи на сегодня">'+counts.map(([count,label,action])=>
       '<button type="button" class="stat" data-action="'+action+'"><b>'+count+'</b><span>'+label+'</span></button>').join('')+'</div>'+
     '<div class="dash-grid"><div class="stack side">'+
-    panel('Кому перезвонить','',more('Весь список','nav:leads:callback'),follow||empty('Обратных звонков на сегодня нет.'))+
+    panel('Кому перезвонить','',more('Весь список','nav:calls'),follow||empty('Обратных звонков на сегодня нет.'))+
     panel('Пробные сегодня','',more('Все пробные','nav:trials'),lessons||empty('На сегодня пробных занятий нет.'))+'</div>'+
     panel('Новые заявки','Заявки, которые ждут первого контакта',more('Все заявки','nav:leads'),leadTable(newLeads.slice(0,6),true))+'</div>'+
     '<p class="demo-note">Данные этого демо хранятся в вашем браузере.</p>';
@@ -781,7 +795,7 @@ function renderFunnel() {
     options([['','Все секции'],...sectionOptions().map(name=>[name,name])],funnelSection)+'</select></label></div></div>'+
     '<div id="funnel-results">'+funnelResults()+'</div></section>';
 }
-const views={today:renderToday,leads:renderLeads,trials:renderTrials,schedule:renderSchedule,funnel:renderFunnel};
+const views={today:renderToday,leads:renderLeads,trials:renderTrials,schedule:renderSchedule,funnel:renderFunnel,calls:renderCalls};
 function updateBrandVideo(art,active) {
   if(!art) return;
   const existing=art.querySelector('video');
@@ -1215,6 +1229,11 @@ loginForm.addEventListener('submit',event=>{
   loginForm.reset();
   setDemoSession(true);
 });
+modal.addEventListener('close',()=>{
+  listening?.abort();
+  stopBotVoice();
+  window.speechSynthesis?.cancel();
+});
 document.addEventListener('click',event=>{
   const button=event.target.closest('button[data-action]');
   if(!button) return;
@@ -1240,6 +1259,7 @@ document.addEventListener('click',event=>{
       showSection();
     }
   }
+  handleCallAction(action,id);
   if(action==='lead') leadDialog(id);
   if(action==='lead-view'&&leadView!==id){
     leadView=id;
