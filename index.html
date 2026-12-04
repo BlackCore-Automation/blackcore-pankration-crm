@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Панкратион · CRM от BLACK core</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MDAgNDAwIj4KPGRlZnM+CiA8bGluZWFyR3JhZGllbnQgaWQ9InJpbSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiIGdyYWRpZW50VW5pdHM9Im9iamVjdEJvdW5kaW5nQm94Ij48c3RvcCBzdG9wLWNvbG9yPSIjOTU4NThlIi8+PHN0b3Agb2Zmc2V0PSIuMzIiIHN0b3AtY29sb3I9IiNlMWM3Y2YiLz48c3RvcCBvZmZzZXQ9Ii41MSIgc3RvcC1jb2xvcj0iIzYzNTY1ZCIvPjxzdG9wIG9mZnNldD0iLjczIiBzdG9wLWNvbG9yPSIjZDhjMGM5Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYTM4ZDlhIi8+PC9saW5lYXJHcmFkaWVudD4KIDxmaWx0ZXIgaWQ9InNvZnQiIHg9Ii0yMCUiIHk9Ii0yMCUiIHdpZHRoPSIxNDAlIiBoZWlnaHQ9IjE0MCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjEzIi8+PC9maWx0ZXI+CiA8Y2xpcFBhdGggaWQ9ImZvcm0iPjxwYXRoIGlkPSJjb3JlIiBkPSJNMjEwIDQyQzI2MyA0OSAyOTkgNjggMzI4IDEwNEMzNTkgMTQyIDM2OSAxOTAgMzQzIDIxMEMzMzAgMjIwIDI5OCAyMTcgMjgxIDIzOUMzMTMgMjIxIDMzNSAyMjcgMzQ5IDI0OUMzNzYgMjkxIDMzMyAzMzMgMzAwIDM1MkMyNTkgMzc1IDIwOSAzODUgMTc0IDM2M0MxNTEgMzQ4IDEzNCAzNDQgMTExIDMzNEM3OCAzMTkgNjMgMjg4IDU1IDI1M0M0NSAyMjIgMzUgMjAwIDQ3IDE2NkM1OCAxMzIgNzkgMTE0IDEwMiA5NUMxMjUgNzYgMTM1IDU2IDE2NiA0NkMxNzkgNDEgMTk0IDM5IDIxMCA0MloiLz48L2NsaXBQYXRoPgo8L2RlZnM+Cjx1c2UgaHJlZj0iI2NvcmUiIGZpbGw9IiMwNDAzMDMiLz4KPGcgY2xpcC1wYXRoPSJ1cmwoI2Zvcm0pIj48dXNlIGhyZWY9IiNjb3JlIiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjcmltKSIgc3Ryb2tlLXdpZHRoPSIzNCIgZmlsdGVyPSJ1cmwoI3NvZnQpIi8+PHVzZSBocmVmPSIjY29yZSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI3JpbSkiIHN0cm9rZS13aWR0aD0iMS42IiBvcGFjaXR5PSIuNjUiLz48L2c+Cjwvc3ZnPg0K" type="image/svg+xml">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #080808;
+  --rail: #141414;
+  --surface-raised: #2b2928;
+  --ink: #f5f1ee;
+  --muted: #cdc6c2;
+  --line: #342f2d;
+  --accent: #e6d9d2;
+  --panel-fill: #1b1919e6;
+  --panel-edge: #d3c7c34a;
+  --divider: #d3c7c328;
+  --field-fill: #222020;
+  --sidebar: 228px;
+  --core: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MDAgNDAwIj4KPGRlZnM+CiA8bGluZWFyR3JhZGllbnQgaWQ9InJpbSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiIGdyYWRpZW50VW5pdHM9Im9iamVjdEJvdW5kaW5nQm94Ij48c3RvcCBzdG9wLWNvbG9yPSIjOTU4NThlIi8+PHN0b3Agb2Zmc2V0PSIuMzIiIHN0b3AtY29sb3I9IiNlMWM3Y2YiLz48c3RvcCBvZmZzZXQ9Ii41MSIgc3RvcC1jb2xvcj0iIzYzNTY1ZCIvPjxzdG9wIG9mZnNldD0iLjczIiBzdG9wLWNvbG9yPSIjZDhjMGM5Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYTM4ZDlhIi8+PC9saW5lYXJHcmFkaWVudD4KIDxmaWx0ZXIgaWQ9InNvZnQiIHg9Ii0yMCUiIHk9Ii0yMCUiIHdpZHRoPSIxNDAlIiBoZWlnaHQ9IjE0MCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjEzIi8+PC9maWx0ZXI+CiA8Y2xpcFBhdGggaWQ9ImZvcm0iPjxwYXRoIGlkPSJjb3JlIiBkPSJNMjEwIDQyQzI2MyA0OSAyOTkgNjggMzI4IDEwNEMzNTkgMTQyIDM2OSAxOTAgMzQzIDIxMEMzMzAgMjIwIDI5OCAyMTcgMjgxIDIzOUMzMTMgMjIxIDMzNSAyMjcgMzQ5IDI0OUMzNzYgMjkxIDMzMyAzMzMgMzAwIDM1MkMyNTkgMzc1IDIwOSAzODUgMTc0IDM2M0MxNTEgMzQ4IDEzNCAzNDQgMTExIDMzNEM3OCAzMTkgNjMgMjg4IDU1IDI1M0M0NSAyMjIgMzUgMjAwIDQ3IDE2NkM1OCAxMzIgNzkgMTE0IDEwMiA5NUMxMjUgNzYgMTM1IDU2IDE2NiA0NkMxNzkgNDEgMTk0IDM5IDIxMCA0MloiLz48L2NsaXBQYXRoPgo8L2RlZnM+Cjx1c2UgaHJlZj0iI2NvcmUiIGZpbGw9IiMwNDAzMDMiLz4KPGcgY2xpcC1wYXRoPSJ1cmwoI2Zvcm0pIj48dXNlIGhyZWY9IiNjb3JlIiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjcmltKSIgc3Ryb2tlLXdpZHRoPSIzNCIgZmlsdGVyPSJ1cmwoI3NvZnQpIi8+PHVzZSBocmVmPSIjY29yZSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI3JpbSkiIHN0cm9rZS13aWR0aD0iMS42IiBvcGFjaXR5PSIuNjUiLz48L2c+Cjwvc3ZnPg0K");
+  font: 16px/1.5 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--bg); }
+[hidden] { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+button, input, select, textarea { font: inherit; }
+button { border: 0; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+svg { width: 19px; height: 19px; vertical-align: middle; flex-shrink: 0; }
+.shell { min-height: 100vh; display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+.workspace {
+  position: relative; isolation: isolate; min-width: 0;
+  background: #0c0b0b;
+}
+aside {
+  background: var(--rail); border-right: 1px solid var(--divider); display: flex;
+  flex-direction: column; position: sticky; top: 0; height: 100dvh; padding: 23px 15px 16px;
+}
+.logo { display: flex; align-items: center; gap: 9px; padding: 0 3px 29px; }
+.logo-icon { display: block; background: var(--core) center / contain no-repeat; flex-shrink: 0; }
+.logo-icon { width: 37px; height: 37px; }
+.logo b { display: block; font-size: 15px; font-weight: 500; letter-spacing: .22em; line-height: 1.4; white-space: nowrap; }
+.logo small, .profile small { color: var(--muted); font-size: 13px; }
+.skip-link {
+  position: absolute; top: 8px; left: 8px; z-index: 4; padding: 10px 14px;
+  transform: translateY(calc(-100% - 16px)); background: var(--accent); color: #20141d;
+  border-radius: 8px; font-weight: 650;
+}
+.skip-link:focus { transform: none; }
+.nav { display: grid; gap: 3px; }
+.nav button {
+  position: relative; display: flex; align-items: center; gap: 10px; text-align: left;
+  background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 10px 12px;
+  color: var(--muted); font-weight: 500; font-size: 14px;
+}
+.nav button:hover, .nav button[aria-current="page"] { background: var(--surface-raised); color: var(--ink); }
+.nav button[aria-current="page"] { background: var(--surface-raised); border-color: var(--panel-edge); font-weight: 650; }
+.profile {
+  margin-top: auto; border-top: 1px solid var(--line); padding: 16px 3px 1px;
+  display: flex; gap: 10px; align-items: center; font-size: 14px;
+}
+.avatar {
+  display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0;
+  border: 1px solid #403d43; border-radius: 50%; background: #242226;
+  color: var(--ink); font-size: 12px; font-weight: 650;
+}
+.profile b, .profile small { display: block; }
+.profile b { font-weight: 550; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 32px; background: var(--rail); border-bottom: 1px solid var(--divider);
+  min-height: 62px; font-size: 14px;
+}
+.crumb { display: flex; gap: 10px; align-items: center; }
+.crumb b { font-weight: 550; }
+.crumb span { color: var(--muted); }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.exit-btn {
+  min-height: 36px; padding: 6px 12px; border: 1px solid var(--panel-edge);
+  border-radius: 5px; background: transparent; color: var(--ink); font-size: 13px;
+}
+.exit-btn:hover { background: var(--surface-raised); }
+.mode { font-size: 13px; color: var(--muted); white-space: nowrap; }
+main { max-width: 1440px; margin: auto; padding: 24px 32px 38px; }
+.brand-art { position: relative; display: grid; place-items: center; overflow: hidden; }
+.brand-video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  pointer-events: none; opacity: 0;
+  mask-image: radial-gradient(ellipse at center, #000 48%, transparent 76%);
+}
+.brand-art.has-frame .brand-mark { visibility: hidden; }
+.brand-art.has-frame .brand-video { opacity: 1; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 14px; font-weight: 650; padding: 9px 17px; border: 1px solid transparent;
+  border-radius: 7px; background: var(--accent); color: #221d1a; min-height: 41px; white-space: nowrap;
+}
+.btn:hover { background: #f3eae4; }
+.btn.soft, .btn.plain { border-color: var(--panel-edge); background: var(--field-fill); color: var(--ink); }
+.btn.soft { background: #312d2a; }
+.btn.soft:hover, .btn.plain:hover { background: var(--surface-raised); }
+.btn svg { width: 17px; height: 17px; }
+.stats { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0 0 19px; border-block: 1px solid var(--divider); }
+.stat { display: flex; align-items: baseline; gap: 7px; min-height: 44px; text-align: left; background: transparent; padding: 10px 5px; }
+.stat:hover span { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.stat b { font-size: 21px; line-height: 1.1; letter-spacing: -.04em; font-weight: 650; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 14px; color: var(--muted); }
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr); gap: 17px; align-items: start; }
+.stack { display: grid; gap: 17px; }
+.panel, .week { border-radius: 8px; min-width: 0; }
+.panel, .week, .funnel-glass, .login-panel, dialog {
+  border: 1px solid var(--panel-edge); background: var(--panel-fill);
+}
+.panel-head { padding: 17px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.panel-head h2 { font-size: 19px; font-weight: 550; letter-spacing: -.028em; }
+.panel-head p, .heading p { font-size: 14px; color: var(--muted); margin-top: 3px; }
+.text-btn { color: var(--ink); background: transparent; border-radius: 5px; padding: 5px; font-weight: 600; font-size: 14px; text-align: left; }
+.panel-head .text-btn { flex-shrink: 0; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+.text-btn:hover { background: var(--surface-raised); text-decoration: underline; text-underline-offset: 3px; }
+.table-wrap { overflow: auto; }
+.cell-label { display: none; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+th { background: #141313; color: var(--muted); font-size: 13px; font-weight: 550; padding: 10px 17px; white-space: nowrap; }
+td { padding: 12px 17px; border-top: 1px solid var(--divider); vertical-align: middle; }
+td small, .row-sub { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+td .text-btn, .mini .text-btn { color: var(--ink); padding: 0; }
+td .text-btn:hover, .mini .text-btn:hover { background: transparent; }
+.nowrap { white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; line-height: 1.2; padding: 5px 8px; border-radius: 5px; border: 1px solid #4a4543; font-size: 13px; font-weight: 650; white-space: nowrap; background: #252323; color: #e1dcd8; }
+.pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.pill.booked { background: #14283a; border-color: #346083; color: #b9e2ff; }
+.pill.attended, .pill.paid { background: #172e24; border-color: #38644d; color: #b9edce; }
+.pill.overdue { background: #762c39; border-color: #bc606b; color: #fff0f2; }
+.pill.due-today { background: #382811; border-color: #795826; color: #ffd88e; }
+.lead-views { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--panel-edge); border-radius: 6px; background: var(--field-fill); }
+.lead-views button { min-height: 44px; padding: 0 12px; border-radius: 4px; background: transparent; color: var(--muted); font-size: 14px; }
+.lead-views button[aria-pressed=true] { background: var(--surface-raised); color: var(--ink); }
+.lead-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min(224px, 85%), 1fr); gap: 12px; overflow-x: auto; padding: 4px 16px 16px; }
+.lead-lane { min-width: 0; min-height: 180px; padding: 0 8px 8px; border: 1px solid var(--divider); border-radius: 6px; background: #161414a6; }
+.lead-lane.drop-target { border-color: #c9ab9d; background: var(--surface-raised); }
+.lead-lane h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 3px; min-height: 58px; font-size: 14px; font-weight: 650; }
+.lead-lane h2 span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.lead-lane ul { list-style: none; margin: 0; padding: 0; }
+.lead-lane-empty { padding: 12px 3px; color: var(--muted); font-size: 13px; }
+.lead-card { display: grid; gap: 8px; margin-bottom: 8px; padding: 10px; border: 1px solid var(--panel-edge); border-radius: 6px; background: var(--field-fill); overflow-wrap: anywhere; }
+.lead-card:has(.overdue:not([hidden])) { border-color: #bc606b; }
+.lead-card .text-btn { justify-self: start; padding: 0; }
+.lead-card small { color: var(--muted); font-size: 13px; }
+.lead-card .pill { justify-self: start; }
+.lead-card select { width: 100%; min-width: 0; min-height: 44px; }
+.lead-card-trial { border-top: 1px solid var(--divider); padding-top: 7px; }
+.lead-card-trial small { display: block; }
+.lead-card p { margin: 0; }
+.mini { padding: 11px 17px; border-top: 1px solid var(--divider); display: flex; gap: 10px; align-items: center; min-height: 60px; }
+.mini-content { flex: 1; min-width: 0; }
+.mini b { font-size: 14px; }
+.timebox { display: inline-block; font-weight: 600; background: #242226; color: var(--ink); border: 1px solid #403d43; font-size: 13px; padding: 5px 7px; border-radius: 7px; min-width: 51px; text-align: center; font-variant-numeric: tabular-nums; }
+.heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 20px; padding: 9px 0 4px; }
+.heading h1 { font-size: clamp(31px, 4vw, 47px); font-weight: 450; letter-spacing: -.055em; line-height: 1.12; margin-bottom: 5px; }
+.heading time { color: var(--muted); font-size: 14px; }
+.heading .btn { flex-shrink: 0; }
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px; }
+.toolbar input { flex: 1; min-width: 180px; }
+.toolbar select { width: auto; }
+input, select, textarea { width: 100%; color: var(--ink); background: var(--field-fill); border: 1px solid #605852; border-radius: 6px; padding: 9px 11px; font-size: 14px; min-height: 41px; }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+select { appearance: none; padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23e4cbd4' stroke-width='1.5' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-position: right 9px center; background-repeat: no-repeat; }
+textarea { min-height: 82px; resize: vertical; }
+.empty { padding: 20px 18px; color: var(--muted); font-size: 14px; }
+.schedule-day { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 4fr); align-items: start; }
+.schedule-day + .schedule-day { border-top: 1px solid var(--divider); }
+.schedule-day h2 { font-size: 16px; font-weight: 650; padding: 17px; }
+.day-sessions { min-width: 0; border-left: 1px solid var(--divider); }
+.day-sessions .empty { margin: 0; padding-block: 17px; }
+.session { padding: 12px 17px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.session + .session { border-top: 1px solid var(--divider); }
+.session h3 { font-size: 16px; font-weight: 550; }
+.session p { color: var(--muted); font-size: 14px; }
+.session .text-btn { justify-self: start; padding: 0; }
+.notice { font-size: 14px; padding: 10px 13px; background: #2f1e28; color: #f1d0dd; border: 1px solid #573642; border-radius: 8px; margin: 0 0 12px; }
+.notice[hidden] { display: none; }
+dialog { border-radius: 12px; color: var(--ink); width: min(590px, calc(100% - 24px)); padding: 0; max-height: calc(100dvh - 26px); box-shadow: 0 18px 54px #000a; }
+dialog::backdrop { background: #000a; backdrop-filter: blur(4px); }
+dialog header { display: flex; justify-content: space-between; align-items: center; gap: 10px; position: sticky; top: 0; background: var(--field-fill); z-index: 1; border-bottom: 1px solid var(--divider); padding: 17px 21px; }
+dialog h2 { font-size: 23px; font-weight: 500; letter-spacing: -.03em; }
+.close { background: var(--field-fill); border-radius: 5px; padding: 7px; display: grid; place-items: center; }
+.close:hover { background: var(--surface-raised); }
+.dialog-body { padding: 18px 21px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.fields label { display: grid; gap: 5px; font-size: 14px; font-weight: 550; min-width: 0; align-self: start; }
+.fields .wide { grid-column: 1/-1; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 17px; }
+.history { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
+.history ul { margin: 5px 0 0; padding-left: 20px; color: var(--muted); }
+dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
+.lead-profile .close { min-width: 44px; min-height: 44px; }
+.lead-profile-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; }
+.lead-profile h3 { font-size: 15px; font-weight: 650; margin-bottom: 10px; }
+.lead-child { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 105px); gap: 10px; }
+.lead-trial { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--divider); }
+.lead-trial dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; font-size: 14px; margin: 0 0 10px; }
+.lead-trial dt, .lead-trial p, .lead-events time { color: var(--muted); }
+.lead-trial dd { margin: 0; overflow-wrap: anywhere; }
+.lead-trial > p { margin-bottom: 8px; }
+.lead-reminder { margin-top: 10px; font-size: 14px; }
+.lead-reminder summary { min-height: 44px; padding-block: 10px; cursor: pointer; }
+.lead-reminder textarea { width: 100%; }
+.lead-reminder .btn { margin: 6px 6px 4px 0; }
+.lead-reminder .btn:disabled { opacity: .7; cursor: default; }
+.lead-events { list-style: none; margin: 0 0 12px; padding: 0 0 0 12px; border-left: 1px solid var(--panel-edge); max-height: 260px; overflow-y: auto; }
+.lead-events li + li { margin-top: 12px; }
+.lead-events strong { display: block; font-size: 14px; }
+.lead-events time { display: block; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lead-events p { margin-top: 2px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lead-profile .dialog-actions { position: sticky; bottom: 0; padding-block: 10px; background: var(--field-fill); border-top: 1px solid var(--divider); }
+.lead-profile .dialog-actions .btn:last-child { margin-right: 10px; }
+@media (max-width: 650px) {
+  .lead-profile-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+.toast { position: fixed; bottom: 18px; right: 18px; background: var(--field-fill); color: var(--ink); border: 1px solid var(--panel-edge); border-radius: 6px; padding: 10px 15px; z-index: 3; max-width: 90vw; }
+.toast:empty { display: none; }
+.demo-note { color: var(--muted); font-size: 13px; margin-top: 19px; }
+.login {
+  min-height: 100dvh; width: min(1120px, calc(100% - 64px)); margin: 0 auto; padding: 24px 0 42px;
+  display: grid; grid-template-rows: auto 1fr; gap: 32px;
+}
+.login-brand {
+  display: flex; align-items: center; gap: 9px;
+  width: fit-content; font-size: 15px; font-weight: 500; letter-spacing: .22em; white-space: nowrap;
+}
+.login-main {
+  width: 100%; max-width: none; margin: auto; padding: 0; display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+}
+.login-art {
+  min-height: 464px; display: grid; justify-items: center; align-content: center;
+  gap: 12px; padding: 40px 24px; text-align: center;
+  background: #0c0b0b;
+}
+.login-artwork { width: min(600px, 100%); height: 278px; }
+.login-mark {
+  display: block; width: min(278px, 85%); aspect-ratio: 1;
+  background: var(--core) center / contain no-repeat; filter: drop-shadow(0 10px 48px #dca9c032);
+}
+.login-club { font-size: clamp(24px, 4vw, 36px); font-weight: 450; letter-spacing: -.042em; line-height: 1.1; }
+.login-panel {
+  display: grid; align-content: center; padding: clamp(28px, 5vw, 64px);
+  border-width: 0 0 0 1px;
+}
+.login-panel h1 { font-size: clamp(32px, 4vw, 46px); font-weight: 450; letter-spacing: -.05em; line-height: 1.1; }
+.login-description { color: var(--muted); margin-top: 10px; }
+.login-panel .btn { width: 100%; min-height: 48px; margin-top: 26px; }
+.login-note { color: var(--muted); margin-top: 13px; font-size: 13px; }
+.login-note summary { width: fit-content; min-height: 44px; align-content: center; cursor: pointer; }
+.login-note p { max-width: 42ch; }
+.funnel {
+  padding: clamp(16px, 3vw, 32px);
+  border-top: 1px solid var(--divider);
+}
+.workspace-backdrop {
+  position: absolute; z-index: -1; top: 0; right: 0; width: min(840px, 100%);
+  height: min(650px, 100%); pointer-events: none;
+}
+.workspace-backdrop .brand-video {
+  object-position: center; opacity: 0;
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 76%);
+}
+.workspace-backdrop.has-frame .brand-video { opacity: .43; }
+.workspace-mark { width: min(54%, 340px); aspect-ratio: 1; background: var(--core) center / contain no-repeat; opacity: .36; }
+.funnel-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 20px; }
+.funnel-heading h1 { font-size: clamp(31px, 4vw, 51px); font-weight: 450; letter-spacing: -.05em; line-height: 1.08; }
+.funnel-filters { display: flex; flex-wrap: wrap; gap: 10px; }
+.funnel-filters label { display: grid; gap: 4px; color: #e2d7e1; font-size: 13px; }
+.funnel-filters select { min-height: 44px; }
+.funnel-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(200px, 1fr); gap: 14px; align-items: start; }
+.funnel-glass { min-width: 0; border-radius: 8px; }
+.funnel-card { padding: clamp(15px, 2.4vw, 24px); }
+.funnel-card h2, .funnel-details h2 { font-size: 20px; font-weight: 550; letter-spacing: -.025em; }
+.funnel-help, .funnel-note { color: #d3c8d2; font-size: 14px; }
+.funnel-help { margin-top: 4px; }
+.funnel-stages { display: grid; gap: 8px; padding: 0; margin: 15px 0 0; list-style: none; }
+.funnel-stage {
+  text-align: left; width: 100%; padding: 10px 12px; min-height: 48px;
+  display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 8px;
+  background: #121111; border: 1px solid var(--divider); border-radius: 5px;
+}
+.funnel-stage:hover, .funnel-stage[aria-pressed="true"] { border-color: #8d7f77; background: var(--surface-raised); }
+.funnel-stage strong { font-weight: 650; }
+.funnel-stage b { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.funnel-stage small { color: #e2d7e1; font-size: 13px; grid-column: 1 / -1; }
+.funnel-track { display: block; grid-column: 1 / -1; height: 5px; background: #eee0ee25; border-radius: 8px; overflow: hidden; margin-top: 7px; }
+.funnel-track span { display: block; height: 100%; width: var(--stage-width); background: var(--stage-color, #e4cbd4); border-radius: inherit; }
+.funnel-stage.booked { --stage-color: #b9e2ff; }
+.funnel-stage.attended { --stage-color: #c6dbf3; }
+.funnel-stage.paid { --stage-color: #b9edce; }
+.funnel-totals { margin: 11px 0 0; display: grid; gap: 12px; }
+.funnel-totals div { padding-top: 11px; border-top: 1px solid #e8cde43b; }
+.funnel-totals dt { color: #ece0eb; font-size: 14px; }
+.funnel-totals dd { margin: 1px 0 0; font-size: 31px; font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.funnel-note { margin: 14px 0 0; }
+.funnel-details { margin-top: 14px; }
+@media (max-width: 1050px) {
+  .funnel-heading { flex-wrap: wrap; }
+}
+@media (max-width: 760px) {
+  .funnel-grid { grid-template-columns: minmax(0, 1fr); }
+  .workspace-backdrop { top: 72px; height: min(570px, calc(100% - 72px)); }
+  .funnel-filters { width: 100%; }
+  .funnel-filters label { flex: 1 1 128px; min-width: 0; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --panel-fill: #1b1919; }
+}
+#main { view-transition-name: crm-content; }
+@keyframes crm-view-fade {
+  from { filter: blur(3px); opacity: 0; }
+  to { filter: blur(0); opacity: 1; }
+}
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { animation: none; opacity: 0; }
+::view-transition-new(root) { animation: none; }
+::view-transition-old(crm-content) { animation: 90ms ease-in crm-view-fade reverse both; }
+::view-transition-new(crm-content) { animation: 150ms ease-out 90ms crm-view-fade both; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+@media (max-width: 1050px) {
+  :root { --sidebar: 192px; }
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
+  .stack.side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  main { padding: 20px 23px 32px; }
+  .topbar { padding-inline: 23px; }
+}
+@media (max-width: 760px) {
+  .login { width: min(460px, calc(100% - 28px)); gap: 16px; padding: 12px 0 28px; }
+  .login-main { grid-template-columns: minmax(0, 1fr); margin: 0; align-self: start; }
+  .login-art { min-height: 0; padding: 14px 18px 22px; gap: 7px; }
+  .login-artwork { width: min(340px, 100%); height: 156px; }
+  .login-mark { width: min(156px, 60%); }
+  .login-panel { padding: 24px 20px; border-width: 1px 0 0; }
+  .login-panel .btn { margin-top: 20px; }
+  .shell { display: block; }
+  aside { height: auto; position: static; border-right: 0; padding: 9px 12px 10px; }
+  .logo { padding: 0 0 7px; }
+  .logo-icon { width: 33px; height: 33px; }
+  .profile { display: none; }
+  .nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 3px 4px 5px; }
+  .nav button { min-height: 44px; padding: 8px; line-height: 1.2; }
+  .nav svg { width: 16px; height: 16px; }
+  .topbar { border-top: 1px solid var(--line); min-height: 46px; padding: 8px 13px; }
+  main { padding: 13px 12px 24px; }
+  .btn, .exit-btn, .close, .text-btn { min-height: 44px; }
+  .close { min-width: 44px; }
+  input, select, textarea { font-size: 16px; min-height: 44px; }
+  .stats { margin: 12px 0 16px; gap: 0 9px; }
+  .stat { padding: 8px 4px; }
+  .stat span { font-size: 13px; }
+  .stat b { font-size: 19px; }
+  .stack.side { grid-template-columns: 1fr; }
+  .schedule-day { grid-template-columns: minmax(0, 1fr); }
+  .schedule-day h2 { padding: 12px 14px 0; }
+  .day-sessions { border-left: 0; }
+  .session { padding-inline: 14px; gap: 9px; }
+  .heading { align-items: flex-start; flex-wrap: wrap; }
+  .table-wrap { overflow: visible; }
+  .table-wrap table, .table-wrap tbody { display: block; }
+  .table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table-wrap tbody tr {
+    display: grid; padding: 12px 14px; gap: 6px; border-top: 1px solid var(--line);
+  }
+  .table-wrap td { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 8px; padding: 0; border: 0; align-items: baseline; }
+  .table-wrap td:first-child, .table-wrap td:last-child:has(.cell-label:empty) { grid-template-columns: minmax(0, 1fr); }
+  .table-wrap td:first-child .cell-label, .cell-label:empty { display: none; }
+  .cell-label { display: block; color: var(--muted); font-size: 13px; }
+  .cell-value { min-width: 0; overflow-wrap: anywhere; }
+  .cell-value .nowrap, .cell-value .pill { white-space: normal; }
+  .cell-value .pill::before { flex-shrink: 0; }
+  .table-wrap td:first-child .cell-value { font-weight: 650; }
+}
+@media (max-width: 560px) {
+  .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .nav button { gap: 5px; padding-inline: 7px; font-size: 13px; }
+  .nav svg { width: 15px; height: 15px; }
+  .fields { grid-template-columns: 1fr; }
+  .crumb span { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div class="login" id="login-view" hidden>
+  <header class="login-brand"><span class="logo-icon" aria-hidden="true"></span><span>BLACK core</span></header>
+  <main class="login-main" aria-labelledby="login-title">
+    <div class="login-art">
+      <div class="brand-art login-artwork" aria-hidden="true"><span class="brand-mark login-mark"></span></div>
+      <p class="login-club">Клуб «Панкратион»</p>
+    </div>
+    <div class="login-panel">
+      <h1 id="login-title" tabindex="-1">Вход в CRM</h1>
+      <p class="login-description">Демо-кабинет администратора клуба.</p>
+      <button type="button" class="btn" data-action="sign-in">Войти в демо-кабинет</button>
+      <details class="login-note">
+        <summary>О данных в демо</summary>
+        <p>Заявки и расписание хранятся в этом браузере. Вход действует в текущей вкладке. Для проверки используйте вымышленные контакты.</p>
+      </details>
+    </div>
+  </main>
+</div>
+<div class="shell" id="crm-view" hidden>
+<a class="skip-link" href="#main">К содержанию</a>
+<aside>
+<div class="logo"><span class="logo-icon" aria-hidden="true"></span><div><b>BLACK core</b><small>CRM спортклуба</small></div></div>
+<nav class="nav" id="nav" aria-label="Разделы CRM"></nav>
+<div class="profile"><span class="avatar">АД</span><div><b>Администратор</b><small>Клуб «Панкратион»</small></div></div>
+</aside>
+<div class="workspace">
+<div class="brand-art workspace-backdrop" aria-hidden="true" hidden><span class="brand-mark workspace-mark"></span></div>
+<header class="topbar">
+  <div class="crumb"><span>Панкратион</span><span aria-hidden="true">/</span><b id="crumb">Сегодня</b></div>
+  <div class="topbar-actions"><span class="mode">Демо-режим</span><button type="button" class="exit-btn" data-action="sign-out">Выйти</button></div>
+</header>
+<main id="main" tabindex="-1"></main>
+</div>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<div id="toast" class="toast" role="status"></div>
+<script>
+
+'use strict';
+const $ = selector => document.querySelector(selector);
+const iconPaths = {
+  today:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  leads:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M5 16c0-3 6-3 6 0m3-6h4m-4 4h4"/>',
+  trials:'<path d="M12 21H4v-3c0-2 2-4 5-4s5 2 5 4v3h-2Z"/><circle cx="9" cy="7" r="4"/><path d="m16 12 2 2 4-4"/>',
+  schedule:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  funnel:'<path d="M3 5h18l-7 8v5l-4 2v-7z"/>'
+};
+function icon(name) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + iconPaths[name] + '</svg>';
+}
+const pages = {today:'Сегодня',leads:'Заявки',trials:'Пробные занятия',schedule:'Расписание',funnel:'Воронка'};
+const statuses = {new:'Новая',contacted:'Связались',booked:'Записан на пробное',attended:'Пришёл',paid:'Купил абонемент',missed:'Не дозвонились',rejected:'Отказ'};
+const leadLanes = [
+  {label:'Новая заявка', statuses:['new']},
+  {label:'В работе / Не дозвонились', statuses:['contacted','missed']},
+  {label:'Записан на пробную', statuses:['booked']},
+  {label:'Пришёл на пробную', statuses:['attended']},
+  {label:'Успешно · купил абонемент', statuses:['paid']},
+  {label:'Отказ', statuses:['rejected']}
+];
+const leadDragType='application/x-pankration-lead';
+const outcomes = {booked:'Запланировано',attended:'Пришёл',absent:'Не пришёл'};
+const weekdays = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+const groupNames = ['Вольная борьба','Греко-римская борьба','Грэпплинг','Дзюдо','Панкратион','Самбо','Саньда'];
+const traineeOptions=[['','Не указано'],['adult','Взрослый'],['child','Ребёнок']];
+const experienceOptions=[['','Не указан'],['beginner','Новичок'],['experienced','С опытом']];
+const sourceOptions=[['','Не указан'],['maps','Яндекс Карты'],['vk','ВКонтакте'],['referral','По рекомендации'],['website','Сайт'],['other','Другой']];
+const clock = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Omsk',dateStyle:'short'});
+const longDate = new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const shortDate = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'});
+const leadEventDate = new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Omsk'});
+const key = 'pankration-crm-v1';
+function shift(day, offset) {
+  const utc = new Date(day + 'T12:00:00Z');
+  utc.setUTCDate(utc.getUTCDate() + offset);
+  return utc.toISOString().slice(0,10);
+}
+function weekDay(day) {
+  return (new Date(day + 'T12:00:00Z').getUTCDay()+6)%7;
+}
+const today = (now=Date.now()) => clock.format(new Date(now));
+const displayDay = day => day ? shortDate.format(new Date(day+'T12:00:00Z')) : '—';
+const phoneDigits = phone => {
+  const formatted=String(phone).trim();
+  const digits=formatted.replace(/\D/g,'');
+  if(formatted.startsWith('+')) return digits;
+  if (digits.length===11 && digits[0]==='8') return '7'+digits.slice(1);
+  if (digits.length===10) return '7'+digits;
+  return digits;
+};
+const escapeMap = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+const e = value => String(value??'').replace(/[&<>"']/g,char=>escapeMap[char]);
+const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2);
+function seed() {
+  const now=Date.now();
+  const date=today(now);
+  const day=weekDay(date);
+  const items = [
+    ['s1',day,'Грэпплинг','8–12 лет','Алексей Орлов','17:30'],
+    ['s2',day,'Панкратион','13–17 лет','Игорь Белов','19:00'],
+    ['s3',(day+1)%7,'Саньда','18+','Мария Волкова','18:30'],
+    ['s4',(day+2)%7,'Грэпплинг','8–12 лет','Алексей Орлов','17:30'],
+    ['s5',(day+3)%7,'Самбо','10–14 лет','Денис Ким','12:00'],
+    ['s6',(day+5)%7,'Панкратион','18+','Игорь Белов','19:00']
+  ];
+  const sessions=items.map(([id,day,section,age,coach,time])=>({id,day,section,age,coach,time}));
+  const entries = [
+    ['l1','Елена Соколова','0101','Грэпплинг','new',date,'Хочет записать сына, 10 лет. Удобно вечером.'],
+    ['l2','Дмитрий Волков','0102','Панкратион','new',shift(date,1),'Просил рассказать о пробном занятии.'],
+    ['l3','Анна Морозова','0103','Саньда','new','', 'Интересуется взрослой группой.'],
+    ['l4','Павел Орлов','0104','Самбо','missed',shift(date,-1),'Повторить звонок после 15:00.'],
+    ['l5','Ольга Лебедева','0105','Грэпплинг','contacted',date,'Уточняет удобный день для ребёнка.'],
+    ['l6','Иван Белов','0106','Грэпплинг','booked','','Придёт с родителем.'],
+    ['l7','Алина Романова','0107','Панкратион','booked','','Уже занималась борьбой.'],
+    ['l8','Елена Соколова','0101','Самбо','rejected','','Весной не подошло время.']
+  ];
+  const leads=entries.map(([id,name,number,section,status,follow,note],i)=>({id,name,phone:'+7 (900) 000-'+number.slice(0,2)+'-'+number.slice(2),section,status,follow,note,created:shift(date,i===7?-45:Math.floor(i/-4))}));
+  [24,5,39].forEach((minutes,index)=>{
+    const createdAt=now-minutes*60_000;
+    Object.assign(leads[index],{createdAt,created:today(createdAt)});
+  });
+  const trials=sessions.slice(0,2).map((session,i)=>({id:'t'+(i+1),lead:'l'+(i+6),date,outcome:'booked',section:session.section,age:session.age,coach:session.coach,time:session.time,session:session.id}));
+  return {leads,sessions,trials};
+}
+let storageOk=true;
+let data=seed();
+try {
+  const saved=localStorage.getItem(key);
+  if(saved) data=JSON.parse(saved);
+  else localStorage.setItem(key,JSON.stringify(data));
+} catch { storageOk=false; }
+let page='today';
+let leadView='table';
+let filter='all';
+let query='';
+const funnelPeriods=[['7','Последние 7 дней'],['30','Последние 30 дней'],['90','Последние 90 дней'],['all','Всё время']];
+const funnelPercent=new Intl.NumberFormat('ru-RU',{style:'percent',maximumFractionDigits:1});
+let funnelPeriod='30';
+let funnelSection='';
+let funnelStage='received';
+let toastTimer;
+const demoSessionKey='pankration-crm-demo-session';
+let demoActive=false;
+try { demoActive=sessionStorage.getItem(demoSessionKey)==='active'; } catch { }
+const brandVideoSources = '<source src="today-header.webm" type=\'video/webm; codecs="vp9"\'>'+
+  '<source src="today-header.mp4" type="video/mp4">';
+const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const brandVideoObserver=typeof IntersectionObserver==='function'
+  ?new IntersectionObserver(entries=>{
+    for (const {target:video,intersectionRatio} of entries) {
+      if(!video.isConnected) continue;
+      if(intersectionRatio>=0.05) video.play().catch(()=>{});
+      else video.pause();
+    }
+  },{threshold:0.05})
+  :null;
+const modal=$('#dialog');
+const btn=(label,action,style='plain',glyph='')=>'<button type="button" class="btn '+style+'" data-action="'+action+'">'+(glyph?icon(glyph):'')+e(label)+'</button>';
+const more=(label,action)=>'<button type="button" class="text-btn" data-action="'+action+'">'+e(label)+'</button>';
+const pill=(id,labels=statuses)=>'<span class="pill '+id+'">'+e(labels[id])+'</span>';
+const empty=message=>'<div class="empty">'+e(message)+'</div>';
+const heading=(title,desc,action)=>'<div class="heading"><div><h1>'+e(title)+'</h1><p>'+e(desc)+'</p></div>'+(action||'')+'</div>';
+const panel=(title,desc,action,body)=>'<section class="panel"><div class="panel-head"><div><h2>'+e(title)+'</h2>'+(desc?'<p>'+e(desc)+'</p>':'')+'</div>'+(action||'')+'</div>'+body+'</section>';
+const leadLink=lead=>more(lead.name,'lead:'+e(lead.id));
+const sectionOptions = () => [...new Set([...groupNames,...data.sessions.map(s=>s.section),...data.leads.map(l=>l.section)])].sort((a,b)=>a.localeCompare(b,'ru'));
+function listTable(headers,rows,message) {
+  if(!rows.length) return empty(message);
+  const head=headers.map(title=>'<th scope="col" role="columnheader">'+e(title)+'</th>').join('');
+  const body=rows.map(cells=>'<tr role="row">'+cells.map((cell,index)=>
+    '<td role="cell"><span class="cell-label" aria-hidden="true">'+e(headers[index])+'</span>'+
+    '<div class="cell-value">'+cell+'</div></td>').join('')+'</tr>').join('');
+  return '<div class="table-wrap"><table role="table"><thead role="rowgroup"><tr role="row">'+head+
+    '</tr></thead><tbody role="rowgroup">'+body+'</tbody></table></div>';
+}
+const leadsSorted=()=>[...data.leads].sort((a,b)=>b.created.localeCompare(a.created));
+const isCallback=(lead,date)=>lead.follow && lead.follow<=date && ['new','contacted','missed','booked'].includes(lead.status);
+const callbackLabels={overdue:'Просрочено','due-today':'Сегодня'};
+const callbackBadge=(lead,date)=>pill(lead.follow<date?'overdue':'due-today',callbackLabels);
+function newLeadOverdue(lead,now=Date.now()) {
+  const createdAt=lead.createdAt??Date.parse(lead.created+'T23:59:59.999+06:00');
+  return lead.status==='new'&&now-createdAt>15*60_000;
+}
+const overdueBadge=lead=>'<span class="pill overdue" data-overdue-lead="'+e(lead.id)+'"'+(newLeadOverdue(lead)?'':' hidden')+'>Без обработки &gt; 15 мин</span>';
+function updateOverdueBadges() {
+  const leadsById=new Map(data.leads.map(lead=>[lead.id,lead]));
+  const now=Date.now();
+  for(const badge of document.querySelectorAll('[data-overdue-lead]')){
+    const lead=leadsById.get(badge.dataset.overdueLead);
+    badge.hidden=!lead||!newLeadOverdue(lead,now);
+  }
+}
+function leadTable(leads,compact=false) {
+  const date=today();
+  const columns=compact?['Клиент','Секция','Статус']:['Клиент','Секция','Статус','Следующий контакт','Создана'];
+  return listTable(columns,leads.map(l=>{
+    const basics=[leadLink(l)+'<small class="nowrap">'+e(l.phone)+'</small>',e(l.section),pill(l.status)+(l.status==='new'?' '+overdueBadge(l):'')];
+    if(compact) return basics;
+    const contact=isCallback(l,date)
+      ?callbackBadge(l,date)+'<small class="nowrap">'+displayDay(l.follow)+'</small>'
+      :'<span class="nowrap">'+displayDay(l.follow)+'</span>';
+    return [...basics,contact,displayDay(l.created)];
+  }),compact?'Новых заявок нет.':'Заявки не найдены.');
+}
+function renderToday() {
+  const date=today();
+  const newLeads=leadsSorted().filter(l=>l.status==='new');
+  const callbacks=data.leads.filter(l=>isCallback(l,date)).sort((a,b)=>a.follow.localeCompare(b.follow));
+  const trials=data.trials.filter(t=>t.date===date && t.outcome==='booked').sort((a,b)=>a.time.localeCompare(b.time));
+  const counts=[
+    [callbacks.length,'Перезвонить','nav:leads:callback'],
+    [trials.length,'Пробные сегодня','nav:trials:today'],
+    [newLeads.length,'Новые заявки','nav:leads:new']
+  ];
+  const follow=callbacks.map(l=>'<div class="mini"><span class="avatar">'+e(l.name.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase())+'</span><div class="mini-content">'+leadLink(l)+'<span class="row-sub">'+e(l.phone)+'</span></div>'+callbackBadge(l,date)+'</div>').join('');
+  const lessons=trials.map(t=>{
+    const l=data.leads.find(item=>item.id===t.lead);
+    return '<div class="mini"><span class="timebox">'+e(t.time)+'</span><div class="mini-content">'+more(l.name,'trial:'+e(t.id))+'<span class="row-sub">'+e(t.section)+' · '+e(t.age)+'</span></div></div>';
+  }).join('');
+  return '<div class="heading"><div><h1>Сегодня</h1><time datetime="'+date+'">'+
+    e(longDate.format(new Date(date+'T12:00:00Z')))+'</time></div>'+
+    btn('Новая заявка','lead:new','','plus')+'</div>'+
+    '<div class="stats" role="group" aria-label="Задачи на сегодня">'+counts.map(([count,label,action])=>
+      '<button type="button" class="stat" data-action="'+action+'"><b>'+count+'</b><span>'+label+'</span></button>').join('')+'</div>'+
+    '<div class="dash-grid"><div class="stack side">'+
+    panel('Кому перезвонить','',more('Весь список','nav:leads:callback'),follow||empty('Обратных звонков на сегодня нет.'))+
+    panel('Пробные сегодня','',more('Все пробные','nav:trials'),lessons||empty('На сегодня пробных занятий нет.'))+'</div>'+
+    panel('Новые заявки','Заявки, которые ждут первого контакта',more('Все заявки','nav:leads'),leadTable(newLeads.slice(0,6),true))+'</div>'+
+    '<p class="demo-note">Данные этого демо хранятся в вашем браузере.</p>';
+}
+function options(items,selected) {
+  return items.map(([id,label])=>'<option value="'+e(id)+'"'+(String(id)===String(selected)?' selected':'')+'>'+e(label)+'</option>').join('');
+}
+function filteredLeads() {
+  const norm=query.trim().toLowerCase();
+  const digits=phoneDigits(query);
+  return leadsSorted().filter(l=>{
+    const matches=!norm || [l.name,l.childName,l.section,l.note,...(l.events||[]).filter(event=>event.title==='Комментарий администратора').map(event=>event.detail)]
+      .some(text=>text?.toLowerCase().includes(norm)) || (digits.length>0&&phoneDigits(l.phone).includes(digits) && /^[+\d()\s-]+$/.test(norm));
+    return matches && (filter==='all'||(filter==='callback'?isCallback(l,today()):l.status===filter));
+  });
+}
+function leadTrial(id,outcome) {
+  return data.trials.filter(trial=>trial.lead===id&&(!outcome||trial.outcome===outcome))
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.time.localeCompare(a.time))[0];
+}
+function leadCard(lead) {
+  const trial=leadTrial(lead.id,lead.status);
+  const training=trial
+    ?'<p class="lead-card-trial"><time datetime="'+e(trial.date+'T'+trial.time)+'">'+displayDay(trial.date)+' · '+e(trial.time)+'</time><small>'+e(trial.section+' · '+trial.age)+'</small></p>' : '';
+  return '<li class="lead-card" draggable="true" data-lead-card="'+e(lead.id)+'">'+
+    '<div>'+leadLink(lead)+'<p><small>'+e(lead.phone)+'</small></p></div><p>'+e(lead.section)+'</p>'+
+    (lead.status==='new'?overdueBadge(lead):'')+
+    (['contacted','missed'].includes(lead.status)?pill(lead.status):'')+training+
+    '<select data-lead-move aria-label="'+e('Этап заявки: '+lead.name)+'">'+
+    options([['','Переместить…'],...leadLanes.flatMap(lane=>lane.statuses.filter(status=>status!==lead.status)
+      .map(status=>[status,lane.statuses.length===1?lane.label:statuses[status]]))],'')+'</select></li>';
+}
+function leadBoard(leads) {
+  return '<div class="lead-board" role="region" aria-label="Канбан заявок" tabindex="0">'+leadLanes.map(lane=>{
+    const cards=leads.filter(lead=>lane.statuses.includes(lead.status));
+    const stage=lane.statuses[0];
+    return '<section class="lead-lane" data-lead-lane="'+stage+'" aria-labelledby="lane-'+stage+'">'+
+      '<h2 id="lane-'+stage+'">'+e(lane.label)+'<span>'+cards.length+'</span></h2>'+
+      (cards.length?'<ul>'+cards.map(leadCard).join('')+'</ul>':'<p class="lead-lane-empty">Нет заявок</p>')+'</section>';
+  }).join('')+'</div>';
+}
+function leadResults() {
+  const leads=filteredLeads();
+  return leadView==='board'?leadBoard(leads):leadTable(leads);
+}
+function renderLeads() {
+  return heading('Заявки','Контакты клиентов и следующие шаги',btn('Новая заявка','lead:new','', 'plus'))+
+    '<section class="panel"><div class="toolbar"><input id="lead-search" type="search" aria-label="Поиск заявок" placeholder="Поиск по имени, номеру или секции" value="'+e(query)+'"><select id="lead-filter" aria-label="Статус заявки">'+options([['all','Все статусы'],['callback','Кому перезвонить'],...Object.entries(statuses)],filter)+'</select>'+
+    '<div class="lead-views" role="group" aria-label="Вид заявок">'+[['table','Таблица'],['board','Канбан']].map(([id,label])=>
+      '<button type="button" data-action="lead-view:'+id+'" aria-controls="lead-results" aria-pressed="'+(leadView===id)+'">'+label+'</button>').join('')+
+    '</div></div><div id="lead-results">'+leadResults()+'</div></section>';
+}
+function trialResults() {
+  const rows=[...data.trials].sort((a,b)=>b.date.localeCompare(a.date)||a.time.localeCompare(b.time)).filter(t=>filter==='all'||(filter==='today'?t.date===today():t.outcome===filter));
+  return listTable(['Дата и время','Клиент','Тренировка','Посещение',''],rows.map(t=>{
+    const l=data.leads.find(item=>item.id===t.lead);
+    return ['<span class="nowrap">'+displayDay(t.date)+' · '+e(t.time)+'</span>',leadLink(l)+'<small>'+e(l.phone)+'</small>',e(t.section)+'<small>'+e(t.age)+' · '+e(t.coach)+'</small>',pill(t.outcome,outcomes),more('Открыть','trial:'+e(t.id))];
+  }),'Пробных занятий для этого фильтра нет.');
+}
+function renderTrials() {
+  return heading('Пробные занятия','Запись на тренировку и отметка посещения',btn('Записать на пробное','trial:new','', 'plus'))+
+    '<section class="panel"><div class="toolbar"><select id="trial-filter" aria-label="Фильтр пробных занятий">'+options([['all','Все записи'],['today','Сегодня'],...Object.entries(outcomes)],filter)+'</select></div><div id="trial-results">'+trialResults()+'</div></section>';
+}
+function renderSchedule() {
+  return heading('Расписание','Еженедельные тренировки, группы и тренеры',btn('Добавить тренировку','session:new','', 'plus'))+
+    '<div class="week">'+weekdays.map((name,day)=>{
+      const sessions=data.sessions.filter(s=>s.day===day).sort((a,b)=>a.time.localeCompare(b.time));
+      const rows=sessions.map(s=>'<article class="session"><span class="timebox">'+e(s.time)+
+        '</span><div><h3>'+e(s.section)+'</h3><p>'+e(s.age)+', '+e(s.coach)+'</p></div>'+
+        more('Редактировать','session:'+e(s.id))+'</article>').join('');
+      return '<section class="schedule-day"><h2>'+e(name)+'</h2><div class="day-sessions">'+
+        (rows||empty('Тренировок нет.'))+'</div></section>';
+    }).join('')+'</div>';
+}
+function calculateFunnel(leads,trials) {
+  const withTrial=new Set(trials.map(trial=>trial.lead));
+  const attendedTrials=new Set(trials.filter(trial=>trial.outcome==='attended').map(trial=>trial.lead));
+  const attended=leads.filter(lead=>lead.status==='attended'||attendedTrials.has(lead.id));
+  const attendedIds=new Set(attended.map(lead=>lead.id));
+  const booked=leads.filter(lead=>lead.status==='booked'||withTrial.has(lead.id)||attendedIds.has(lead.id));
+  const paid=leads.filter(lead=>lead.status==='paid');
+  const paidAfterTrial=paid.filter(lead=>attendedIds.has(lead.id));
+  return {
+    stages:[
+      {id:'received',label:'Оставили заявку',leads},
+      {id:'booked',label:'Записались на пробное',leads:booked},
+      {id:'attended',label:'Пришли на пробное',leads:attended},
+      {id:'paid',label:'Купили после пробного',leads:paidAfterTrial}
+    ],
+    paid:paid.length,
+    paidWithoutVisit:paid.length-paidAfterTrial.length
+  };
+}
+function funnelResults() {
+  const date=today();
+  const since=funnelPeriod==='all'?'':shift(date,1-Number(funnelPeriod));
+  const cohort=leadsSorted().filter(lead=>lead.created>=since&&lead.created<=date&&
+    (!funnelSection||lead.section===funnelSection));
+  if(!cohort.length) return '<div class="funnel-glass funnel-card"><h2>За этот период заявок нет</h2>'+
+    '<p class="funnel-help">Выберите другой период или секцию.</p></div>';
+
+  const {stages,paid,paidWithoutVisit}=calculateFunnel(cohort,data.trials);
+  const stagesHtml=stages.map((stage,index)=>{
+    const count=stage.leads.length;
+    const previous=index?stages[index-1].leads.length:cohort.length;
+    const rate=index?(previous?funnelPercent.format(count/previous)+' от предыдущего этапа':'Предыдущий этап пока пуст'):'Все заявки за период';
+    const width=100*count/cohort.length;
+    return '<li><button type="button" class="funnel-stage '+stage.id+'" data-action="funnel-stage:'+stage.id+
+      '" aria-pressed="'+(funnelStage===stage.id)+'" aria-controls="funnel-detail"><strong>'+stage.label+
+      '</strong><b>'+count+'</b><small>'+rate+'</small><span class="funnel-track" aria-hidden="true"><span style="--stage-width:'+width+
+      '%"></span></span></button></li>';
+  }).join('');
+  const selected=stages.find(stage=>stage.id===funnelStage)||stages[0];
+  return '<div class="funnel-grid"><section class="funnel-glass funnel-card"><h2>Путь клиента</h2>'+
+    '<p class="funnel-help">Выберите этап, чтобы посмотреть заявки.</p><ol class="funnel-stages">'+stagesHtml+
+    '</ol></section><section class="funnel-glass funnel-card"><h2>Результат продаж</h2><dl class="funnel-totals">'+
+    '<div><dt>Купили абонемент</dt><dd>'+paid+'</dd></div>'+
+    '<div><dt>Конверсия из заявки в покупку</dt><dd>'+funnelPercent.format(paid/cohort.length)+'</dd></div>'+
+    '<div><dt>Покупки без отметки визита</dt><dd>'+paidWithoutVisit+'</dd></div></dl>'+
+    '<p class="funnel-note">Этапы рассчитаны по текущим статусам и записям о пробных. Период относится к дате создания заявки.</p></section></div>'+
+    '<section id="funnel-detail" class="funnel-glass funnel-details" aria-labelledby="funnel-detail-title"><div class="panel-head">'+
+    '<div><h2 id="funnel-detail-title" tabindex="-1">'+selected.label+'</h2><p>Заявок на этом этапе: '+selected.leads.length+'</p></div>'+
+    more('К этапам','funnel-back')+'</div>'+
+    leadTable(selected.leads)+'</section>';
+}
+function renderFunnel() {
+  return '<section class="funnel" aria-labelledby="funnel-heading">'+
+    '<div class="funnel-heading"><h1 id="funnel-heading">Воронка продаж</h1>'+
+    '<div class="funnel-filters"><label for="funnel-period">Период создания заявки<select id="funnel-period">'+
+    options(funnelPeriods,funnelPeriod)+'</select></label><label for="funnel-section">Секция<select id="funnel-section">'+
+    options([['','Все секции'],...sectionOptions().map(name=>[name,name])],funnelSection)+'</select></label></div></div>'+
+    '<div id="funnel-results">'+funnelResults()+'</div></section>';
+}
+const views={today:renderToday,leads:renderLeads,trials:renderTrials,schedule:renderSchedule,funnel:renderFunnel};
+function updateBrandVideo(art,active) {
+  if(!art) return;
+  const existing=art.querySelector('video');
+  if(!active||motionPreference?.matches) {
+    if(existing) {
+      brandVideoObserver?.unobserve(existing);
+      existing.remove();
+    }
+    art.classList.remove('has-frame');
+    return;
+  }
+  if(existing) return;
+
+  const video=document.createElement('video');
+  video.className='brand-video';
+  video.autoplay=!brandVideoObserver;
+  video.defaultMuted=true;
+  video.muted=true;
+  video.loop=true;
+  video.playsInline=true;
+  video.disablePictureInPicture=true;
+  video.preload='none';
+  const revealFrame=()=>art.classList.add('has-frame');
+  video.addEventListener('loadeddata',revealFrame,{once:true});
+  video.addEventListener('playing',revealFrame);
+  video.addEventListener('error',()=>art.classList.remove('has-frame'));
+  video.innerHTML=brandVideoSources;
+  art.append(video);
+  brandVideoObserver?.observe(video);
+}
+function render() {
+  const boardScroll=$('.lead-board')?.scrollLeft;
+  $('#login-view').hidden=demoActive;
+  $('#crm-view').hidden=!demoActive;
+  updateBrandVideo($('.login-artwork'), !demoActive);
+  const backdrop=$('.workspace-backdrop');
+  backdrop.hidden=!demoActive;
+  updateBrandVideo(backdrop, !backdrop.hidden);
+  if(!demoActive) {
+    $('#main').replaceChildren();
+    return;
+  }
+  $('#crumb').textContent=pages[page];
+  $('#nav').innerHTML=Object.entries(pages).map(([id,label])=>'<button type="button" data-action="nav:'+id+'"'+(id===page?' aria-current="page"':'')+'>'+icon(id)+e(label)+'</button>').join('');
+  $('#main').innerHTML=views[page]();
+  const board=$('.lead-board');
+  if(board&&boardScroll!==undefined) board.scrollLeft=boardScroll;
+  if(!storageOk) $('#main').insertAdjacentHTML('afterbegin','<div class="notice" role="status">Браузер заблокировал локальное хранилище. Изменения действуют до закрытия страницы.</div>');
+}
+function setDemoSession(active) {
+  demoActive=active;
+  try {
+    if(active) sessionStorage.setItem(demoSessionKey,'active');
+    else sessionStorage.removeItem(demoSessionKey);
+  } catch { }
+  page='today';
+  leadView='table';
+  filter='all';
+  query='';
+  funnelPeriod='30';
+  funnelSection='';
+  funnelStage='received';
+  if(modal.open) modal.close();
+  clearTimeout(toastTimer);
+  $('#toast').textContent='';
+  render();
+  window.scrollTo(0,0);
+  $(active?'#main':'#login-title').focus({preventScroll:true});
+}
+function toast(message) {
+  clearTimeout(toastTimer);
+  $('#toast').textContent=message;
+  toastTimer=setTimeout(()=>{$('#toast').textContent='';},3500);
+}
+function persistData() {
+  try { localStorage.setItem(key,JSON.stringify(data)); } catch { storageOk=false; }
+}
+function save(message,focusLead) {
+  persistData();
+  modal.close();
+  render();
+  if(focusLead){
+    const card=$('[data-lead-card="'+CSS.escape(focusLead)+'"]');
+    (card?.querySelector('[data-lead-move]')||$('#lead-filter'))?.focus();
+  }
+  toast(message);
+}
+function show(title,body,handler,dialogClass='') {
+  modal.className=dialogClass;
+  modal.innerHTML='<header><h2 id="dialog-title">'+e(title)+'</h2><button type="button" class="close" data-action="close" aria-label="Закрыть">'+icon('close')+'</button></header>'+
+    '<form class="dialog-body"><div class="notice" id="form-error" role="alert" hidden></div>'+body+'</form>';
+  const form=modal.querySelector('form');
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const submit=form.querySelector('button[type=submit]');
+    if(submit?.disabled) return;
+    if(submit) submit.disabled=true;
+    const errorBox=form.querySelector('#form-error');
+    errorBox.hidden=true;
+    try {
+      const error=await handler(Object.fromEntries(new FormData(form)));
+      if(error&&form.isConnected){errorBox.textContent=error;errorBox.hidden=false;}
+    } catch {
+      if(form.isConnected){errorBox.textContent='Не удалось сохранить данные. Попробуйте ещё раз.';errorBox.hidden=false;}
+    } finally {
+      if(submit) submit.disabled=false;
+    }
+  });
+  if(!modal.open) modal.showModal();
+  modal.scrollTop=0;
+}
+const actions=(label,extra='')=>'<div class="dialog-actions">'+extra+btn('Отмена','close')+'<button type="submit" class="btn">'+e(label)+'</button></div>';
+const field=(label,control,wide=false)=>'<label'+(wide?' class="wide"':'')+'>'+e(label)+control+'</label>';
+const input=(name,value='',type='text',extra='')=>'<input name="'+name+'" type="'+type+'" value="'+e(value)+'" '+extra+'>';
+const select=(name,items,value,extra='')=>'<select name="'+name+'" '+extra+'>'+options(items,value)+'</select>';
+const validLeadPhone=phone=>/^\+?[\d()\s-]+$/.test(phone.trim())&&/^\d{10,15}$/.test(phoneDigits(phone));
+function matchingPhone(phone,id) {
+  if(!validLeadPhone(phone)) return [];
+  const number=phoneDigits(phone);
+  return leadsSorted().filter(lead=>lead.id!==id&&phoneDigits(lead.phone)===number);
+}
+function refreshLeadData() {
+  if(!storageOk) return;
+  try {
+    const saved=localStorage.getItem(key);
+    if(saved) data=JSON.parse(saved);
+  } catch { storageOk=false; }
+}
+const updateLeadData=commit=>navigator.locks?.request?navigator.locks.request(key,commit):commit();
+function addLeadEvent(lead,title,detail='',extra={}) {
+  (lead.events??=[]).push({title,detail,at:Date.now(),...extra});
+}
+function setLeadStage(lead,status) {
+  if(lead.status===status) return;
+  addLeadEvent(lead,'Этап заявки изменён',statuses[lead.status]+' → '+statuses[status]);
+  lead.status=status;
+}
+function leadEvents(lead) {
+  const events=[{title:'Заявка создана',at:lead.createdAt,date:lead.created}];
+  if(lead.note) events.push({title:'Ранее сохранённый комментарий',detail:lead.note});
+  events.push(...(lead.events||[]));
+  return events.reverse().map(event=>{
+    const time=Number.isFinite(event.at)
+      ?'<time datetime="'+new Date(event.at).toISOString()+'">'+e(leadEventDate.format(event.at))+'</time>'
+      :event.date?'<time datetime="'+e(event.date)+'">'+e(displayDay(event.date))+'</time>':'';
+    return '<li><strong>'+e(event.title)+'</strong>'+time+(event.detail?'<p>'+e(event.detail)+'</p>':'')+'</li>';
+  }).join('');
+}
+const trialSummary=trial=>displayDay(trial.date)+' в '+trial.time+', '+trial.section+', '+trial.age+'. Тренер: '+trial.coach+'.';
+const reminderFor=trial=>JSON.stringify([trial.id,trial.date,trial.time,trial.section,trial.age,trial.coach]);
+const reminderRecorded=(lead,trial)=>lead.events?.some(event=>event.reminder===reminderFor(trial));
+function leadTrialPanel(lead,trial) {
+  if(!trial) return '<section class="lead-trial"><h3>Пробная тренировка</h3><p class="row-sub">Записи пока нет.</p>'+
+    btn('Записать на пробную','book:'+e(lead.id),'soft')+'</section>';
+  const booked=trial.outcome==='booked';
+  const sent=reminderRecorded(lead,trial);
+  const reminder=booked?'<details class="lead-reminder"><summary>Напоминание о пробной</summary>'+
+    '<p>Скопируйте текст и отправьте клиенту в удобном канале.</p>'+
+    '<textarea id="lead-reminder-text" aria-label="Текст напоминания" readonly rows="4">'+
+    e('Здравствуйте! Напоминаем о пробной тренировке в клубе «Панкратион». '+trialSummary(trial))+'</textarea>'+
+    '<button type="button" class="btn soft" id="copy-lead-reminder">Скопировать текст</button>'+
+    '<button type="button" class="btn plain" id="record-lead-reminder"'+(sent?' disabled':'')+'>'+
+    (sent?'Отправка отмечена':'Отметить отправленным')+'</button><p class="row-sub" id="lead-reminder-status" role="status"></p></details>':'';
+  return '<section class="lead-trial"><h3>Пробная тренировка</h3><dl>'+
+    '<dt>Дата и время</dt><dd><time datetime="'+e(trial.date+'T'+trial.time)+'">'+e(displayDay(trial.date)+' в '+trial.time)+'</time></dd>'+
+    '<dt>Тренер</dt><dd>'+e(trial.coach)+'</dd><dt>Группа</dt><dd>'+e(trial.section+', '+trial.age)+'</dd>'+
+    '<dt>Посещение</dt><dd>'+e(outcomes[trial.outcome])+'</dd></dl>'+
+    btn('Открыть пробное','trial:'+e(trial.id),'soft')+
+    (booked?'':' '+btn('Записать снова','book:'+e(lead.id)))+reminder+'</section>';
+}
+function bindLeadReminder(id,trial) {
+  const mark=$('#record-lead-reminder');
+  if(!mark) return;
+  const status=$('#lead-reminder-status');
+  const textBox=$('#lead-reminder-text');
+  $('#copy-lead-reminder').addEventListener('click',async ()=>{
+    try {
+      await navigator.clipboard.writeText(textBox.value);
+      status.textContent='Текст скопирован.';
+    } catch {
+      textBox.focus();
+      textBox.select();
+      status.textContent='Скопируйте выделенный текст вручную.';
+    }
+  });
+  mark.addEventListener('click',async ()=>{
+    mark.disabled=true;
+    try {
+      const error=await updateLeadData(()=>{
+        refreshLeadData();
+        const lead=data.leads.find(item=>item.id===id);
+        const booked=leadTrial(id,'booked');
+        if(!lead||!booked||reminderFor(booked)!==reminderFor(trial)) return 'Запись изменилась. Откройте карточку заново.';
+        if(!reminderRecorded(lead,booked)){
+          addLeadEvent(lead,'Отправлено напоминание',trialSummary(booked),{reminder:reminderFor(booked)});
+          persistData();
+        }
+        if(mark.isConnected) $('#lead-events').innerHTML=leadEvents(lead);
+      });
+      if(error){status.textContent=error;return;}
+      mark.textContent='Отправка отмечена';
+      status.textContent=storageOk?'Отметка добавлена в ленту.':'Отметка сохранена до закрытия страницы.';
+    } catch {
+      mark.disabled=false;
+      status.textContent='Не удалось сохранить отметку. Попробуйте ещё раз.';
+    }
+  });
+}
+function moveLead(id,status) {
+  if(!Object.hasOwn(statuses,status)) return;
+  return updateLeadData(()=>{
+    refreshLeadData();
+    const lead=data.leads.find(item=>item.id===id);
+    if(!lead||lead.status===status) return;
+    if(status==='booked'){
+      trialDialog(leadTrial(id,'booked')?.id||'new',id,status);
+      return;
+    }
+    if(status==='attended'){
+      const booked=leadTrial(id,'booked');
+      if(booked){
+        trialDialog(booked.id,id,status);
+        return;
+      }
+      if(!leadTrial(id,'attended')){
+        toast('Сначала запишите клиента на пробную тренировку.');
+        return;
+      }
+    }
+    setLeadStage(lead,status);
+    save('Этап заявки обновлён',id);
+  });
+}
+function leadDialog(id) {
+  refreshLeadData();
+  const existing=data.leads.find(l=>l.id===id);
+  const lead=existing||{name:'',phone:'',section:'',follow:'',note:'',status:'new'};
+  const trial=existing&&(leadTrial(id,'booked')||leadTrial(id));
+  const phone=field('Телефон',input('phone',lead.phone,'tel','required maxlength="25" autocomplete="tel" placeholder="+7 (___) ___-__-__"'+(existing?'':' autofocus')),true);
+  const name='<label'+(existing?' class="wide"':'')+'><span id="lead-contact-label">Имя клиента</span>'+
+    input('name',lead.name,'text','required maxlength="100" autocomplete="name"'+(existing?' autofocus':''))+'</label>';
+  const section=field(existing?'Направление':'Секция',select('section',[['','Выберите направление'],...sectionOptions().map(name=>[name,name])],lead.section,'required'));
+  const history='<div class="history" id="phone-history" hidden></div>';
+  const duplicateStatus='<p class="row-sub wide" id="phone-match-status" role="status" hidden></p>';
+  const profile=existing
+    ?'<div class="lead-profile-grid"><section><h3>Клиент и направление</h3><div class="fields">'+
+      field('Кто тренируется',select('trainee',traineeOptions,lead.trainee??''),true)+name+phone+duplicateStatus+
+      '<div class="lead-child" id="lead-child" hidden>'+
+      field('Имя ребёнка',input('childName',lead.childName,'text','maxlength="100"'))+
+      field('Возраст, лет',input('childAge',lead.childAge,'number','min="1" max="17" step="1" inputmode="numeric"'))+'</div>'+
+      section+field('Уровень',select('experience',experienceOptions,lead.experience??''))+
+      field('Источник заявки',select('source',sourceOptions,lead.source??''),true)+
+      field('Статус',select('status',Object.entries(statuses),lead.status))+
+      field('Следующий контакт',input('follow',lead.follow,'date'))+'</div>'+history+'</section><div>'+
+      leadTrialPanel(lead,trial)+'<section><h3>Лента событий</h3><ol class="lead-events" id="lead-events" aria-label="События заявки">'+leadEvents(lead)+'</ol>'+
+      '<div class="fields">'+field('Комментарий в ленту','<textarea name="comment" maxlength="1600" rows="3"></textarea>',true)+'</div></section></div></div>'
+    :'<div class="fields">'+phone+duplicateStatus+name+section+'</div>'+history;
+  show(existing?'Карточка заявки':'Новая заявка',
+    profile+actions(existing?'Сохранить':'Создать заявку'),
+    values=>{
+      values.name=values.name.trim();
+      values.phone=values.phone.trim();
+      if(!values.name) return 'Введите имя клиента.';
+      if(!validLeadPhone(values.phone)) return 'Введите телефон с кодом города или страны.';
+      if(values.trainee==='child'){
+        values.childName=values.childName?.trim();
+        const age=Number(values.childAge);
+        if(!values.childName||!Number.isInteger(age)||age<1||age>17) return 'Укажите имя ребёнка и возраст от 1 до 17 лет.';
+        values.childAge=age;
+      }
+      const commit=()=>{
+        refreshLeadData();
+        const duplicate=matchingPhone(values.phone,id)[0];
+        if(!existing&&duplicate) {
+          leadDialog(duplicate.id);
+          toast('Открыта существующая заявка');
+          return;
+        }
+        if(existing) {
+          const current=data.leads.find(item=>item.id===id);
+          if(!current) return 'Заявка изменилась в другой вкладке. Откройте её заново.';
+          if(duplicate&&phoneDigits(current.phone)!==phoneDigits(values.phone)) return 'Этот номер уже указан в другой заявке.';
+          const {status,comment,...fields}=values;
+          const nextStatus=status===existing.status?current.status:status;
+          if(nextStatus==='booked'&&current.status!=='booked'&&!leadTrial(id,'booked')) {
+            return 'Запишите клиента на тренировку, чтобы поставить этот статус.';
+          }
+          if(nextStatus==='attended'&&current.status!=='attended'&&!leadTrial(id,'attended')) {
+            return 'Откройте запись на тренировку и отметьте посещение.';
+          }
+          Object.assign(current,fields);
+          if(fields.trainee!=='child'){
+            delete current.childName;
+            delete current.childAge;
+          }
+          setLeadStage(current,nextStatus);
+          if(comment.trim()) addLeadEvent(current,'Комментарий администратора',comment.trim());
+        } else {
+          const createdAt=Date.now();
+          data.leads.unshift({id:uid(),created:today(createdAt),createdAt,status:'new',follow:'',note:'',...values});
+        }
+        save(existing?'Заявка обновлена':'Заявка добавлена');
+      };
+      return updateLeadData(commit);
+    },existing?'lead-profile':'');
+  if(existing){
+    const trainee=modal.querySelector('[name=trainee]');
+    const child=$('#lead-child');
+    const showChild=()=>{
+      const isChild=trainee.value==='child';
+      $('#lead-contact-label').textContent=isChild?'Имя родителя':'Имя клиента';
+      child.hidden=!isChild;
+      for(const field of child.querySelectorAll('input')){
+        field.disabled=!isChild;
+        field.required=isChild;
+      }
+    };
+    trainee.addEventListener('change',showChild);
+    showChild();
+    bindLeadReminder(id,trial);
+  }
+  const updateHistory=()=>{
+    refreshLeadData();
+    const matches=matchingPhone(modal.querySelector('[name=phone]').value,id);
+    const historyBox=$('#phone-history');
+    const matchStatus=$('#phone-match-status');
+    matchStatus.textContent=matches.length&&!existing?'Найдена заявка с таким телефоном.':'';
+    matchStatus.hidden=!matchStatus.textContent;
+    historyBox.hidden=!matches.length;
+    historyBox.innerHTML=matches.length?'<b>История по этому номеру</b><ul>'+matches.map(l=>
+      '<li>'+leadLink(l)+' · '+displayDay(l.created)+' · '+e(l.section)+' · '+e(statuses[l.status])+'</li>').join('')+'</ul>'+
+      (!existing?btn('Открыть карточку','lead:'+e(matches[0].id),'soft'):''):'';
+    if(!existing) modal.querySelector('button[type=submit]').hidden=!!matches.length;
+  };
+  modal.querySelector('[name=phone]').addEventListener('input',updateHistory);
+  updateHistory();
+}
+function trialDialog(id,prefill,intent) {
+  refreshLeadData();
+  const trial=data.trials.find(t=>t.id===id);
+  const defaultLead=prefill||trial?.lead||'';
+  const clientOptions=[['','Выберите заявку'],...leadsSorted().map(l=>[l.id,l.name+' · '+l.section+' · '+l.phone])];
+  if(!data.leads.length){show('Запись на пробное',empty('Сначала добавьте заявку клиента.')+'<div class="dialog-actions">'+btn('Новая заявка','lead:new')+'</div>',()=>{});return;}
+  show(intent==='attended'?'Отметить посещение':trial?'Пробное занятие':'Запись на пробное',
+    '<div class="fields">'+field('Заявка',select('lead',clientOptions,defaultLead,'required'+(trial||intent?' disabled':'')),true)+
+    field('Дата пробного',input('date',trial?.date||today(),'date','required'))+
+    field('Посещение',select('outcome',Object.entries(outcomes),intent||trial?.outcome||'booked',intent?'disabled':''))+
+    field('Тренировка по расписанию',select('session',[],'','required'),true)+'</div>'+
+    actions(intent==='attended'?'Подтвердить посещение':trial?'Сохранить':'Записать'),
+    values=>updateLeadData(()=>{
+      refreshLeadData();
+      const current=data.trials.find(t=>t.id===id);
+      if(trial&&!current) return 'Запись изменилась в другой вкладке. Откройте её заново.';
+      const lead=data.leads.find(l=>l.id===(current?.lead||(intent?prefill:values.lead)));
+      const outcome=intent||values.outcome;
+      const session=data.sessions.find(s=>s.id===values.session);
+      const original=current&&values.session==='original'&&values.date===current.date;
+      if(!lead||(!original&&(!session||session.day!==weekDay(values.date)))) return 'Выберите заявку, дату и тренировку из расписания.';
+      if(outcome==='booked'&&data.trials.some(t=>t.id!==id&&t.lead===lead.id&&t.outcome==='booked')) return 'У клиента уже есть запланированная запись. Откройте её в разделе пробных занятий.';
+      const schedule=original?{section:current.section,age:current.age,coach:current.coach,time:current.time,session:current.session}:{section:session.section,age:session.age,coach:session.coach,time:session.time,session:session.id};
+      const next={lead:lead.id,date:values.date,outcome,...schedule};
+      const timeChanged=current&&['date','time','section','age','coach'].some(field=>current[field]!==next[field]);
+      if(!current) addLeadEvent(lead,'Добавлена пробная тренировка',trialSummary(next));
+      if(timeChanged) addLeadEvent(lead,'Изменена запись на пробную',trialSummary(next));
+      if((!current||current.outcome!==outcome)&&outcome!=='booked'){
+        addLeadEvent(lead,'Отмечено посещение',outcomes[outcome]+'. '+trialSummary(next));
+      } else if(current&&current.outcome!==outcome){
+        addLeadEvent(lead,'Пробная снова запланирована',trialSummary(next));
+      }
+      if(current) Object.assign(current,next);
+      else data.trials.unshift({id:uid(),...next});
+      if(intent) setLeadStage(lead,intent);
+      else if(!['paid','rejected'].includes(lead.status)){
+        const visits=data.trials.filter(t=>t.lead===lead.id);
+        if(visits.some(t=>t.outcome==='booked')) setLeadStage(lead,'booked');
+        else if(visits.some(t=>t.outcome==='attended')) setLeadStage(lead,'attended');
+        else if(['attended','booked'].includes(lead.status)) setLeadStage(lead,'contacted');
+      }
+      save(intent==='attended'?'Посещение отмечено':trial?'Запись обновлена':'Клиент записан на пробное',intent?lead.id:undefined);
+    }));
+  const dateField=modal.querySelector('[name=date]');
+  const sessionField=modal.querySelector('[name=session]');
+  const refresh=()=>{
+    const date=dateField.value;
+    const items=data.sessions.filter(s=>s.day===weekDay(date)).sort((a,b)=>a.time.localeCompare(b.time));
+    const choices=[['',items.length?'Выберите тренировку':'На этот день тренировок нет']];
+    if(trial&&trial.date===date) choices.push(['original',trial.time+' · '+trial.section+' · '+trial.age+' (текущая запись)']);
+    choices.push(...items.map(s=>[s.id,s.time+' · '+s.section+' · '+s.age+' · '+s.coach]));
+    sessionField.innerHTML=options(choices,trial&&trial.date===date?'original':'');
+  };
+  dateField.addEventListener('change',refresh);
+  refresh();
+}
+function sessionDialog(id) {
+  const session=data.sessions.find(s=>s.id===id);
+  const initial=session||{day:weekDay(today()),time:'',section:'',age:'',coach:''};
+  show(session?'Редактировать тренировку':'Новая тренировка',
+    '<div class="fields">'+field('День недели',select('day',weekdays.map((name,index)=>[index,name]),initial.day))+
+    field('Время начала',input('time',initial.time,'time','required'))+
+    field('Секция',input('section',initial.section,'text','required maxlength="70" list="sections"')+'<datalist id="sections">'+options(sectionOptions().map(s=>[s,s]),'')+'</datalist>',true)+
+    field('Возрастная группа',input('age',initial.age,'text','required maxlength="45" placeholder="Например, 8–12 лет"'))+
+    field('Тренер',input('coach',initial.coach,'text','required maxlength="100"'))+'</div>'+
+    actions(session?'Сохранить':'Добавить'),
+    values=>{
+      const next={day:Number(values.day),time:values.time,section:values.section.trim(),age:values.age.trim(),coach:values.coach.trim()};
+      if(!next.section||!next.age||!next.coach) return 'Укажите секцию, возрастную группу и тренера.';
+      if(session) Object.assign(session,next);
+      else data.sessions.push({id:uid(),...next});
+      save(session?'Расписание обновлено':'Тренировка добавлена');
+    });
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-action]');
+  if(!button) return;
+  const [action,id,viewFilter] = button.dataset.action.split(':');
+  if(action==='sign-in'||action==='sign-out') {
+    setDemoSession(action==='sign-in');
+    return;
+  }
+  if(!demoActive) return;
+  if(action==='nav'){
+    const showSection=()=>{
+      if(!demoActive) return;
+      page=id;
+      filter=viewFilter||'all';
+      query='';
+      render();
+      window.scrollTo(0,0);
+      $('#nav [aria-current=page]').focus({preventScroll:true});
+    };
+    if(page!==id&&!motionPreference?.matches&&document.startViewTransition) {
+      document.startViewTransition(showSection);
+    } else {
+      showSection();
+    }
+  }
+  if(action==='lead') leadDialog(id);
+  if(action==='lead-view'&&leadView!==id){
+    leadView=id;
+    document.querySelectorAll('.lead-views button').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));
+    $('#lead-results').innerHTML=leadResults();
+  }
+  if(action==='trial') trialDialog(id);
+  if(action==='book') trialDialog('new',id);
+  if(action==='session') sessionDialog(id);
+  if(action==='funnel-stage'){
+    funnelStage=id;
+    $('#funnel-results').innerHTML=funnelResults();
+    $('#funnel-detail-title').focus();
+  }
+  if(action==='funnel-back') $('.funnel-stage[aria-pressed=true]').focus();
+  if(action==='close') modal.close();
+});
+document.addEventListener('input',event=>{
+  if(event.target.id==='lead-search'){
+    query=event.target.value;
+    $('#lead-results').innerHTML=leadResults();
+  }
+});
+document.addEventListener('change',event=>{
+  if(event.target.matches('[data-lead-move]')){
+    const status=event.target.value;
+    event.target.value='';
+    if(status) moveLead(event.target.closest('[data-lead-card]').dataset.leadCard,status);
+  }
+  if(event.target.id==='lead-filter'){
+    filter=event.target.value;
+    $('#lead-results').innerHTML=leadResults();
+  }
+  if(event.target.id==='trial-filter'){
+    filter=event.target.value;
+    $('#trial-results').innerHTML=trialResults();
+  }
+  if(event.target.id==='funnel-period'||event.target.id==='funnel-section'){
+    funnelPeriod=$('#funnel-period').value;
+    funnelSection=$('#funnel-section').value;
+    $('#funnel-results').innerHTML=funnelResults();
+  }
+});
+document.addEventListener('dragstart',event=>{
+  const card=event.target.closest('[data-lead-card]');
+  if(!card||!event.dataTransfer) return;
+  event.dataTransfer.setData(leadDragType,card.dataset.leadCard);
+  event.dataTransfer.effectAllowed='move';
+});
+document.addEventListener('dragover',event=>{
+  const lane=event.target.closest('[data-lead-lane]');
+  if(!lane||!event.dataTransfer?.types.includes(leadDragType)) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect='move';
+  lane.classList.add('drop-target');
+});
+document.addEventListener('dragleave',event=>{
+  const lane=event.target.closest('[data-lead-lane]');
+  if(lane&&!lane.contains(event.relatedTarget)) lane.classList.remove('drop-target');
+});
+document.addEventListener('drop',event=>{
+  const lane=event.target.closest('[data-lead-lane]');
+  if(!lane||!event.dataTransfer?.types.includes(leadDragType)) return;
+  event.preventDefault();
+  lane.classList.remove('drop-target');
+  const id=event.dataTransfer.getData(leadDragType);
+  const destination=leadLanes.find(item=>item.statuses[0]===lane.dataset.leadLane);
+  const lead=data.leads.find(item=>item.id===id);
+  if(lead&&destination&&!destination.statuses.includes(lead.status)) moveLead(id,destination.statuses[0]);
+});
+document.addEventListener('dragend',()=>document.querySelectorAll('.drop-target').forEach(lane=>lane.classList.remove('drop-target')));
+setInterval(()=>{
+  if(demoActive&&(page==='leads'||page==='today'||page==='funnel')) updateOverdueBadges();
+},5000);
+window.addEventListener('storage',event=>{
+  if(event.key===key&&event.newValue&&!modal.open){
+    data=JSON.parse(event.newValue);
+    render();
+  }
+});
+motionPreference?.addEventListener('change',()=>{
+  updateBrandVideo($('.login-artwork'), !demoActive);
+  updateBrandVideo($('.workspace-backdrop'), demoActive);
+});
+render();
+
+</script>
+</body>
+</html>
