@@ -139,22 +139,75 @@ td .text-btn:hover, .mini .text-btn:hover { background: transparent; }
 .lead-views { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--panel-edge); border-radius: 6px; background: var(--field-fill); }
 .lead-views button { min-height: 44px; padding: 0 12px; border-radius: 4px; background: transparent; color: var(--muted); font-size: 14px; }
 .lead-views button[aria-pressed=true] { background: var(--surface-raised); color: var(--ink); }
-.lead-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min(224px, 85%), 1fr); gap: 12px; overflow-x: auto; padding: 4px 16px 16px; }
-.lead-lane { min-width: 0; min-height: 180px; padding: 0 8px 8px; border: 1px solid var(--divider); border-radius: 6px; background: #161414a6; }
-.lead-lane.drop-target { border-color: #c9ab9d; background: var(--surface-raised); }
-.lead-lane h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 3px; min-height: 58px; font-size: 14px; font-weight: 650; }
-.lead-lane h2 span { color: var(--muted); font-variant-numeric: tabular-nums; }
-.lead-lane ul { list-style: none; margin: 0; padding: 0; }
-.lead-lane-empty { padding: 12px 3px; color: var(--muted); font-size: 13px; }
-.lead-card { display: grid; gap: 8px; margin-bottom: 8px; padding: 10px; border: 1px solid var(--panel-edge); border-radius: 6px; background: var(--field-fill); overflow-wrap: anywhere; }
-.lead-card:has(.overdue:not([hidden])) { border-color: #bc606b; }
-.lead-card .text-btn { justify-self: start; padding: 0; }
-.lead-card small { color: var(--muted); font-size: 13px; }
-.lead-card .pill { justify-self: start; }
-.lead-card select { width: 100%; min-width: 0; min-height: 44px; }
-.lead-card-trial { border-top: 1px solid var(--divider); padding-top: 7px; }
-.lead-card-trial small { display: block; }
-.lead-card p { margin: 0; }
+.lead-toolbar select { min-height: 44px; }
+#lead-board-jump { max-width: 100%; }
+.lead-board {
+  --board-pad: 16px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min(214px, 84%), 1fr);
+  gap: 10px; overflow-x: auto; overscroll-behavior-inline: contain; scroll-padding-inline: var(--board-pad);
+  padding: 4px var(--board-pad) 16px;
+}
+.lead-board:focus-visible { outline-offset: -2px; }
+.lead-lane {
+  min-width: 0; min-height: clamp(310px, 54dvh, 570px); padding: 0 7px 8px;
+  border: 1px solid #494240; border-radius: 8px; background: #161515b8;
+}
+.lead-lane[data-lead-lane="new"] { --stage-color: #b7d4ee; --stage-bg: #263d51; }
+.lead-lane[data-lead-lane="contacted"] { --stage-color: #f0d7a2; --stage-bg: #4a3a22; }
+.lead-lane[data-lead-lane="booked"] { --stage-color: #bce3e0; --stage-bg: #224544; }
+.lead-lane[data-lead-lane="attended"] { --stage-color: #d7d0f0; --stage-bg: #403553; }
+.lead-lane[data-lead-lane="paid"] { --stage-color: #c0e8c7; --stage-bg: #274731; }
+.lead-lane[data-lead-lane="rejected"] { --stage-color: #f1c8cc; --stage-bg: #4e3338; }
+.lead-lane.drop-target { border-color: var(--stage-color); background: var(--stage-bg); }
+.lead-lane h2 {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 62px; margin: -1px -8px 8px; padding: 10px 10px 10px 11px;
+  border: 1px solid color-mix(in srgb, var(--stage-color) 45%, var(--stage-bg)); border-left: 4px solid var(--stage-color);
+  border-radius: 8px 8px 3px 3px; background: var(--stage-bg); color: var(--stage-color);
+  font-size: 14px; font-weight: 700; line-height: 1.25;
+}
+.lead-lane h2 span {
+  flex: 0 0 auto; padding: 4px 7px; border-radius: 4px; background: #08080855;
+  font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.lead-lane-add {
+  display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; margin-bottom: 8px;
+  padding: 7px; min-height: 44px; border: 1px dashed #7e9ab3; border-radius: 5px;
+  background: #202a32; color: #dceaf7; font-size: 13px; font-weight: 650;
+}
+.lead-lane-add:hover { background: #2b3c4a; }
+.lead-lane-add svg { width: 15px; height: 15px; }
+.lead-lane ul { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.lead-lane-empty { padding: 16px 7px; color: var(--muted); font-size: 13px; }
+.lead-card {
+  display: grid; min-width: 0; gap: 7px; padding: 9px;
+  border: 1px solid #5b514d; border-radius: 6px; background: #2c2827; overflow-wrap: anywhere;
+}
+.lead-card:has(.overdue:not([hidden])) { border-color: #ce7783; background: #36272a; }
+.lead-card .text-btn { padding: 0; text-align: left; }
+.lead-card .text-btn:hover { background: transparent; }
+.lead-card-title { margin: 0 0 2px; line-height: 1.25; }
+.lead-card-title .text-btn { font-size: 15px; font-weight: 720; min-height: 28px; }
+.lead-card-contact { display: inline-flex; align-items: center; min-height: 28px; color: var(--muted); text-decoration-color: #a09690; text-underline-offset: 3px; font-size: 13px; }
+.lead-card-section { font-size: 13px; color: var(--muted); }
+.lead-card .pill { justify-self: start; white-space: normal; }
+.lead-card .pill::before { flex-shrink: 0; }
+.lead-card-trial, .lead-card-callback { display: grid; gap: 2px; padding-top: 7px; border-top: 1px solid var(--divider); font-size: 13px; }
+.lead-card-trial small { color: var(--muted); font-size: 12px; }
+.lead-card-trial .text-btn { min-height: 36px; text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+.lead-card-callback { color: var(--muted); }
+.lead-card-callback.due { color: #f0d7a2; }
+.lead-card select { width: 100%; min-width: 0; min-height: 44px; font-size: 13px; }
+.lead-card.is-dragging { opacity: .55; }
+@media (max-width: 760px) {
+  .lead-board { --board-pad: 11px; grid-auto-columns: min(86%, 300px); scroll-snap-type: inline proximity; }
+  .lead-lane { scroll-snap-align: start; min-height: 320px; }
+  .lead-card-title .text-btn, .lead-card-trial .text-btn, .lead-card-contact { min-height: 44px; }
+  .lead-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px 11px; }
+  .lead-toolbar .lead-views, .lead-toolbar input { grid-column: 1 / -1; min-width: 0; }
+  .lead-toolbar .lead-views { justify-self: start; }
+  .lead-toolbar select { width: 100%; }
+}
 .mini { padding: 11px 17px; border-top: 1px solid var(--divider); display: flex; gap: 10px; align-items: center; min-height: 60px; }
 .mini-content { flex: 1; min-width: 0; }
 .mini b { font-size: 14px; }
@@ -685,34 +738,61 @@ function leadTrial(id,outcome) {
 function leadCard(lead) {
   const trial=leadTrial(lead.id,lead.status);
   const training=trial
-    ?'<p class="lead-card-trial"><time datetime="'+e(trial.date+'T'+trial.time)+'">'+displayDay(trial.date)+' · '+e(trial.time)+'</time><small>'+e(trial.section+' · '+trial.age)+'</small></p>' : '';
+    ?'<div class="lead-card-trial">'+more('Пробное '+displayDay(trial.date)+' в '+trial.time,'trial:'+e(trial.id))+
+      '<small>'+e([trial.section!==lead.section?trial.section:'',trial.age,trial.coach].filter(Boolean).join(', '))+'</small></div>' : '';
+  const callback=lead.follow&&['new','contacted','missed','booked'].includes(lead.status)
+    ?'<p class="lead-card-callback'+(isCallback(lead,today())?' due':'')+'">Связаться '+displayDay(lead.follow)+'</p>' : '';
+  const contact=validLeadPhone(lead.phone)
+    ?'<a class="lead-card-contact" href="tel:+'+phoneDigits(lead.phone)+'" draggable="false" aria-label="'+
+      e('Позвонить: '+lead.name+', '+lead.phone)+'">'+e(lead.phone)+'</a>'
+    :'<span class="lead-card-contact">'+e(lead.phone)+'</span>';
   return '<li class="lead-card" draggable="true" data-lead-card="'+e(lead.id)+'">'+
-    '<div>'+leadLink(lead)+'<p><small>'+e(lead.phone)+'</small></p></div><p>'+e(lead.section)+'</p>'+
+    '<div><h3 class="lead-card-title">'+leadLink(lead)+'</h3>'+contact+'</div>'+
+    '<p class="lead-card-section">'+e(lead.section)+(lead.childName?'<br>'+e('Ребёнок: '+lead.childName):'')+'</p>'+
     (lead.status==='new'?overdueBadge(lead):'')+
-    (['contacted','missed'].includes(lead.status)?pill(lead.status):'')+training+
+    (['contacted','missed'].includes(lead.status)?pill(lead.status):'')+training+callback+
     '<select data-lead-move aria-label="'+e('Этап заявки: '+lead.name)+'">'+
     options([['','Переместить…'],...leadLanes.flatMap(lane=>lane.statuses.filter(status=>status!==lead.status)
       .map(status=>[status,lane.statuses.length===1?lane.label:statuses[status]]))],'')+'</select></li>';
 }
 function leadBoard(leads) {
-  return '<div class="lead-board" role="region" aria-label="Канбан заявок" tabindex="0">'+leadLanes.map(lane=>{
-    const cards=leads.filter(lead=>lane.statuses.includes(lead.status));
+  return '<div id="lead-board" class="lead-board" role="region" aria-label="Канбан заявок" tabindex="0">'+leadLanes.map(lane=>{
     const stage=lane.statuses[0];
+    const cards=leads.filter(lead=>lane.statuses.includes(lead.status));
+    if(stage==='new'){
+      const now=Date.now();
+      cards.sort((a,b)=>Number(newLeadOverdue(b,now))-Number(newLeadOverdue(a,now)));
+    }
     return '<section class="lead-lane" data-lead-lane="'+stage+'" aria-labelledby="lane-'+stage+'">'+
-      '<h2 id="lane-'+stage+'">'+e(lane.label)+'<span>'+cards.length+'</span></h2>'+
+      '<h2 id="lane-'+stage+'" tabindex="-1">'+e(lane.label)+'<span aria-label="Количество заявок '+cards.length+'">'+cards.length+'</span></h2>'+
+      (stage==='new'?'<button type="button" class="lead-lane-add" data-action="lead:new">'+icon('plus')+'Быстрая заявка</button>':'')+
       (cards.length?'<ul>'+cards.map(leadCard).join('')+'</ul>':'<p class="lead-lane-empty">Нет заявок</p>')+'</section>';
   }).join('')+'</div>';
+}
+function jumpToLeadLane(status,focus=false) {
+  const board=$('#lead-board');
+  const stage=leadLanes.find(lane=>lane.statuses.includes(status))?.statuses[0];
+  if(!board||!stage) return;
+  const heading=$('#lane-'+stage);
+  const lane=heading.parentElement;
+  const inset=parseFloat(getComputedStyle(board).paddingLeft);
+  board.scrollTo({left:board.scrollLeft+lane.getBoundingClientRect().left-board.getBoundingClientRect().left-inset});
+  if(focus) heading.focus({preventScroll:true});
 }
 function leadResults() {
   const leads=filteredLeads();
   return leadView==='board'?leadBoard(leads):leadTable(leads);
 }
 function renderLeads() {
+  const laneOptions=leadLanes.map(lane=>[lane.statuses[0],lane.label]);
   return heading('Заявки','Контакты клиентов и следующие шаги',btn('Новая заявка','lead:new','', 'plus'))+
-    '<section class="panel"><div class="toolbar"><input id="lead-search" type="search" aria-label="Поиск заявок" placeholder="Поиск по имени, номеру или секции" value="'+e(query)+'"><select id="lead-filter" aria-label="Статус заявки">'+options([['all','Все статусы'],['callback','Кому перезвонить'],...Object.entries(statuses)],filter)+'</select>'+
+    '<section class="panel"><div class="toolbar lead-toolbar">'+
     '<div class="lead-views" role="group" aria-label="Вид заявок">'+[['table','Таблица'],['board','Канбан']].map(([id,label])=>
       '<button type="button" data-action="lead-view:'+id+'" aria-controls="lead-results" aria-pressed="'+(leadView===id)+'">'+label+'</button>').join('')+
-    '</div></div><div id="lead-results">'+leadResults()+'</div></section>';
+    '</div><input id="lead-search" type="search" aria-label="Поиск заявок" placeholder="Имя, телефон или секция" value="'+e(query)+'"><select id="lead-filter" aria-label="Статус заявки">'+
+    options([['all','Все статусы'],['callback','Кому перезвонить'],...Object.entries(statuses)],filter)+'</select>'+
+    '<select id="lead-board-jump" aria-label="Перейти к колонке" aria-controls="lead-results"'+(leadView==='board'?'':' hidden')+'>'+
+    options([['','К колонке…'],...laneOptions],'')+'</select></div><div id="lead-results">'+leadResults()+'</div></section>';
 }
 function trialResults() {
   const rows=[...data.trials].sort((a,b)=>b.date.localeCompare(a.date)||a.time.localeCompare(b.time)).filter(t=>filter==='all'||(filter==='today'?t.date===today():t.outcome===filter));
@@ -1264,7 +1344,9 @@ document.addEventListener('click',event=>{
   if(action==='lead-view'&&leadView!==id){
     leadView=id;
     document.querySelectorAll('.lead-views button').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));
+    $('#lead-board-jump').hidden=leadView!=='board';
     $('#lead-results').innerHTML=leadResults();
+    jumpToLeadLane(filter);
   }
   if(action==='trial') trialDialog(id);
   if(action==='book') trialDialog('new',id);
@@ -1281,9 +1363,15 @@ document.addEventListener('input',event=>{
   if(event.target.id==='lead-search'){
     query=event.target.value;
     $('#lead-results').innerHTML=leadResults();
+    jumpToLeadLane(filter);
   }
 });
 document.addEventListener('change',event=>{
+  if(event.target.id==='lead-board-jump'){
+    const stage=event.target.value;
+    event.target.value='';
+    if(stage) jumpToLeadLane(stage,true);
+  }
   if(event.target.matches('[data-lead-move]')){
     const status=event.target.value;
     event.target.value='';
@@ -1292,6 +1380,7 @@ document.addEventListener('change',event=>{
   if(event.target.id==='lead-filter'){
     filter=event.target.value;
     $('#lead-results').innerHTML=leadResults();
+    jumpToLeadLane(filter);
   }
   if(event.target.id==='trial-filter'){
     filter=event.target.value;
@@ -1308,6 +1397,7 @@ document.addEventListener('dragstart',event=>{
   if(!card||!event.dataTransfer) return;
   event.dataTransfer.setData(leadDragType,card.dataset.leadCard);
   event.dataTransfer.effectAllowed='move';
+  card.classList.add('is-dragging');
 });
 document.addEventListener('dragover',event=>{
   const lane=event.target.closest('[data-lead-lane]');
@@ -1330,7 +1420,10 @@ document.addEventListener('drop',event=>{
   const lead=data.leads.find(item=>item.id===id);
   if(lead&&destination&&!destination.statuses.includes(lead.status)) moveLead(id,destination.statuses[0]);
 });
-document.addEventListener('dragend',()=>document.querySelectorAll('.drop-target').forEach(lane=>lane.classList.remove('drop-target')));
+document.addEventListener('dragend',()=>{
+  document.querySelectorAll('.drop-target').forEach(lane=>lane.classList.remove('drop-target'));
+  document.querySelectorAll('.is-dragging').forEach(card=>card.classList.remove('is-dragging'));
+});
 setInterval(()=>{
   if(demoActive&&(page==='leads'||page==='today'||page==='funnel')) updateOverdueBadges();
 },5000);
