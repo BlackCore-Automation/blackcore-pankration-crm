@@ -254,7 +254,11 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
 }
 .login-panel h1 { font-size: clamp(32px, 4vw, 46px); font-weight: 450; letter-spacing: -.05em; line-height: 1.1; }
 .login-description { color: var(--muted); margin-top: 10px; }
-.login-panel .btn { width: 100%; min-height: 48px; margin-top: 26px; }
+.login-form { display: grid; gap: 12px; margin-top: 22px; }
+.login-form label { display: grid; gap: 5px; font-size: 14px; font-weight: 550; }
+.login-form input { min-height: 44px; font-size: 16px; }
+.login-form .btn { min-height: 48px; margin-top: 4px; }
+.login-form .notice { margin: 0; }
 .login-note { color: var(--muted); margin-top: 13px; font-size: 13px; }
 .login-note summary { width: fit-content; min-height: 44px; align-content: center; cursor: pointer; }
 .login-note p { max-width: 42ch; }
@@ -346,7 +350,7 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
   .login-artwork { width: min(340px, 100%); height: 156px; }
   .login-mark { width: min(156px, 60%); }
   .login-panel { padding: 24px 20px; border-width: 1px 0 0; }
-  .login-panel .btn { margin-top: 20px; }
+  .login-form { margin-top: 18px; }
   .shell { display: block; }
   aside { height: auto; position: static; border-right: 0; padding: 9px 12px 10px; }
   .logo { padding: 0 0 7px; }
@@ -408,7 +412,12 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
     <div class="login-panel">
       <h1 id="login-title" tabindex="-1">Вход в CRM</h1>
       <p class="login-description">Демо-кабинет администратора клуба.</p>
-      <button type="button" class="btn" data-action="sign-in">Войти в демо-кабинет</button>
+      <form class="login-form" id="login-form" method="post">
+        <label>Логин<input name="username" autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="login-error" required></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" inputmode="numeric" aria-describedby="login-error" required></label>
+        <p class="notice" id="login-error" role="alert" hidden>Неверный логин или пароль. Попробуйте ещё раз.</p>
+        <button type="submit" class="btn">Войти в демо-кабинет</button>
+      </form>
       <details class="login-note">
         <summary>О данных в демо</summary>
         <p>Заявки и расписание хранятся в этом браузере. Вход действует в текущей вкладке. Для проверки используйте вымышленные контакты.</p>
@@ -541,7 +550,7 @@ let funnelPeriod='30';
 let funnelSection='';
 let funnelStage='received';
 let toastTimer;
-const demoSessionKey='pankration-crm-demo-session';
+const demoSessionKey='pankration-crm-demo-session-v2';
 let demoActive=false;
 try { demoActive=sessionStorage.getItem(demoSessionKey)==='active'; } catch { }
 const brandVideoSources = '<source src="today-header.webm" type=\'video/webm; codecs="vp9"\'>'+
@@ -1170,12 +1179,34 @@ function sessionDialog(id) {
       save(session?'Расписание обновлено':'Тренировка добавлена');
     });
 }
+const loginForm=$('#login-form');
+const loginError=$('#login-error');
+loginForm.addEventListener('input',()=>{
+  loginError.hidden=true;
+  loginForm.elements.username.removeAttribute('aria-invalid');
+  loginForm.elements.password.removeAttribute('aria-invalid');
+});
+loginForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  if(demoActive) return;
+  const {username,password}=loginForm.elements;
+  if(username.value.trim()!=='admin'||password.value!=='1234'){
+    loginError.hidden=false;
+    username.setAttribute('aria-invalid','true');
+    password.setAttribute('aria-invalid','true');
+    password.focus();
+    password.select();
+    return;
+  }
+  loginForm.reset();
+  setDemoSession(true);
+});
 document.addEventListener('click',event=>{
   const button=event.target.closest('button[data-action]');
   if(!button) return;
   const [action,id,viewFilter] = button.dataset.action.split(':');
-  if(action==='sign-in'||action==='sign-out') {
-    setDemoSession(action==='sign-in');
+  if(action==='sign-out') {
+    setDemoSession(false);
     return;
   }
   if(!demoActive) return;
