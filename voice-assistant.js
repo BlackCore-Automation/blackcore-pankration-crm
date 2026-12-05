@@ -123,8 +123,11 @@ function callerIntent(reply){
 function asksToRepeat(reply){
   const words=reply.toLowerCase().replace(/ё/g,'е').match(/[а-я0-9]+/g)?.join(' ')||'';
   const request=words.replace(/^(?:(?:извините|простите|пожалуйста|ой|что что) )+/,'');
+  const cannotHear=/(?:^| )(?:не (?:очень |совсем |до конца )?(?:расслышал[аи]?|услышал[аи]?|понял[аи]?|разобрал[аи]?)|плохо слышно)(?: |$)/;
+  const again=/(?:^| )(?:еще раз|повторите|повтори|повторить|переозвучьте|переозвучить)(?: |$)/;
+  if(cannotHear.test(request)&&again.test(request)) return true;
   return /^(?:(?:вы |ты )?(?:можете|можешь|могли бы|не могли бы|можно) (?:вы |ты )?)?(?:(?:пожалуйста|еще раз) )?(?:повторите|повтори|повторить|переозвучьте|переозвучить)(?: |$)/.test(request)||
-    /^(?:еще раз )?(?:я )?(?:так и )?не (?:расслышал[аи]?|услышал[аи]?|понял[аи]?|разобрал[аи]?)(?:$| (?:вас|вопрос|что вы сказали|что вы спросили|можно|давайте|повторите|еще раз|скажите|пожалуйста)(?: |$))/.test(request)||
+    /^(?:еще раз )?(?:я )?(?:так и )?не (?:очень |совсем |до конца )?(?:расслышал[аи]?|услышал[аи]?|понял[аи]?|разобрал[аи]?)(?:$| (?:совсем|ничего|вас|вопрос|что вы сказали|что вы спросили|можно|давайте|повторите|еще раз|скажите|пожалуйста)(?: |$))/.test(request)||
     /^(?:(?:а |можно |давайте |скажите |скажи |произнесите |озвучьте |задайте вопрос )?еще раз|что вы (?:сказали|спросили)|какой был вопрос|повтор вопроса|плохо слышно)(?: (?:пожалуйста|вопрос|свой вопрос|скажите))?$/.test(request)||
     /^(?:скажите|произнесите|озвучьте|задайте) (?:это |(?:свой )?вопрос )?(?:пожалуйста )?еще раз(?: пожалуйста)?$/.test(request);
 }
@@ -135,8 +138,8 @@ function repeatCurrentPhrase(){
   if(status) status.textContent='';
   speakBot();
 }
-function callerInput(){
-  return field('Реплика абонента',input('reply','','text','required maxlength="250" autocomplete="off" placeholder="Ответьте голосом или введите реплику"'),true)+
+function callerInput(required=true){
+  return field('Реплика абонента',input('reply','','text',(required?'required ':'')+'maxlength="250" autocomplete="off" placeholder="Ответьте голосом или введите реплику"'),true)+
     (Recognition?more('Ответить голосом','listen'):'<p class="row-sub">В этом браузере можно ввести реплику текстом.</p>')+
     '<p id="voice-status" class="row-sub" role="status"></p>';
 }
@@ -156,15 +159,15 @@ function openStage(phrases,answers){
     (transcript?'<details><summary>Предыдущие реплики</summary><ol>'+transcript+'</ol></details>':'')+
     '<p class="call-phrase">'+e(phrase)+'</p>'+
     more('Повторить реплику','speak')+'<span id="playback-status" class="row-sub" role="status"></span>'+
-    (answers.length?callerInput():'')+
+    callerInput(Boolean(answers.length))+
     actions(answers.length?'Передать ответ':'Завершить звонок',noAnswer),
     values=>{
+      const reply=values.reply.trim();
+      if(asksToRepeat(reply)) return repeatCurrentPhrase();
       if(!answers.length){
         call.lines.push('Бот: '+phrase);
         return advanceCall({});
       }
-      const reply=values.reply.trim();
-      if(asksToRepeat(reply)) return repeatCurrentPhrase();
       const correction=call.stage===3&&call.trial?trialFields(reply):{};
       const isCorrection=Object.keys(correction).length>0;
       const answer=callerIntent(reply);
