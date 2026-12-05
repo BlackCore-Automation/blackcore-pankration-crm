@@ -82,6 +82,10 @@ function callerIntent(reply){
   if(call.choices.includes('confirmLater') && /не завтра|завтра не|сегодня лучше/.test(words)) return;
   if(call.choices.includes('talk') && /за рулем|на совещании|не сейчас|занята|руки заняты/.test(words)) return 'later';
   if(call.choices.includes('talk') && /говорите|слушаю вас|я на связи|есть минутка/.test(words) && !/не говорите|не слушаю/.test(words)) return 'talk';
+  const asksAboutDirections=/(?:^| )(?:какие|каких|каким|какой|перечислите|список)(?: [а-я0-9]+){0,6} (?:тренировк|секци|направлени|заняти|групп|виды спорта)/.test(words)||
+    /(?:что (?:у вас )?есть из (?:тренировок|секций|занятий)|чем (?:у вас )?можно заниматься|что (?:у вас )?можно (?:попробовать|выбрать))/.test(words)||
+    (call.trialQuestion===0 && /^(?:а )?какие (?:у вас )?(?:есть|варианты)(?: у вас есть)?$/.test(words));
+  if(call.stage<4 && asksAboutDirections && !/цен[ауы]|стоимост|сколько стоит|почем|прайс/.test(words)) return 'catalog';
   if(call.stage<=1 && /почем|во сколько обойдется|сколько (?:будет|стоят)|абонемент.*стоит|тариф/.test(words)) return 'price';
   if(call.stage<=1 && /попробовать|первое посещение|привести (?:сына|дочь|ребенка)|расписани/.test(words)) return 'trial';
   if(call.choices.includes('handoff') && /пусть (?:мне )?(?:позвон|свяж)|передавайте|жду звонка/.test(words) && !/не передавайте|не жду/.test(words)) return 'handoff';
@@ -252,7 +256,7 @@ function nextTrialQuestion(){
   call.stage=2;
   askTrial(index);
 }
-function askTrial(index){
+function askTrial(index,customPhrase){
   const questions=[
     ['Какая секция вас интересует?','Какое направление хотите попробовать?'],
     ['Сколько лет участнику?','Подскажите возраст того, кто будет заниматься.'],
@@ -261,7 +265,7 @@ function askTrial(index){
   ];
   call.choices=[];
   call.trialQuestion=index;
-  const phrase=questions[index][callLog().length%2];
+  const phrase=customPhrase||questions[index][callLog().length%2];
   show(call.direction+' звонок · Доп. вопросы',
     '<p class="row-sub">Шаг 3 из 5</p><p class="call-phrase">'+e(phrase)+'</p>'+
     more('Повторить вопрос','speak')+'<span id="playback-status" class="row-sub" role="status"></span>'+
@@ -271,7 +275,7 @@ function askTrial(index){
       if(asksToRepeat(reply)) return repeatCurrentPhrase();
       if(!reply) return 'Ответьте на вопрос, чтобы продолжить.';
       const answer=callerIntent(reply);
-      if(['staff','optout','later','finish'].includes(answer)){
+      if(['catalog','staff','optout','later','finish'].includes(answer)){
         appendReply(phrase,reply);
         if(answer==='staff') return handleCallAction('trialstaff');
         return advanceCall({answer});
@@ -466,6 +470,7 @@ function advanceCall(values){
     return openStage([answer==='price'?'Стоимость уточнит администратор. Можно передать ему ваш номер для ответа?':'Могу передать администратору ваш номер. Вам подходит?'],
       [['handoff','Да, передайте номер'],['finish','Нет, спасибо']]);
   }
+  if(answer==='catalog') return listTrainingDirections();
   if(answer==='trial'){
     call.stage=2;
     call.trial=trialFields(values.reply||'');
@@ -526,6 +531,18 @@ const botVoiceClips={
   "Могу передать администратору ваш номер. Вам подходит?": "voice/clip-042.mp3",
   "По выбранным параметрам в расписании группы нет. Администратор может уточнить варианты. Передать запрос?": "voice/clip-044.mp3",
   "Спасибо! Передам вашу просьбу администратору. До свидания!": "voice/clip-045.mp3",
+  "Сейчас в расписании нет тренировок. Могу передать вопрос администратору.": "voice/catalog-empty.wav",
+  "catalog:intro": "voice/catalog-intro.wav",
+  "catalog:choose": "voice/catalog-choose.wav",
+  "catalog:custom": "voice/catalog-custom.wav",
+  "catalog:custom-only": "voice/catalog-custom-only.wav",
+  "catalog:freestyle": "voice/catalog-freestyle.wav",
+  "catalog:greco-roman": "voice/catalog-greco-roman.wav",
+  "catalog:grappling": "voice/catalog-grappling.wav",
+  "catalog:judo": "voice/catalog-judo.wav",
+  "catalog:fitnessplus": "voice/catalog-fitnessplus.wav",
+  "catalog:sambo": "voice/catalog-sambo.wav",
+  "catalog:sanda": "voice/catalog-sanda.wav",
   "schedule-offer": "voice/schedule-offer.wav",
   "schedule-confirm": "voice/schedule-confirm.wav"
 };
@@ -536,7 +553,34 @@ function stopBotVoice(){
   botAudio.onended=null;
   botAudio=null;
 }
+const sectionVoice = new Map([
+  ['Вольная борьба','freestyle'],['Греко-римская борьба','greco-roman'],
+  ['Грэпплинг','grappling'],['Дзюдо','judo'],['FitnessPlus','fitnessplus'],
+  ['Самбо','sambo'],['Саньда','sanda']
+]);
+function listTrainingDirections(){
+  const sections=[...new Set(data.sessions.map(session=>session.section.trim()).filter(Boolean))]
+    .sort((a,b)=>a.localeCompare(b,'ru'));
+  if(!sections.length){
+    call.stage=3;
+    call.slotLabel='';
+    call.task='Уточнить у администратора доступные тренировки и связаться с абонентом.';
+    return openStage(['Сейчас в расписании нет тренировок. Могу передать вопрос администратору.'],
+      [['handoff','Да, передайте'],['finish','Нет, спасибо']]);
+  }
+  const names=new Intl.ListFormat('ru').format(sections);
+  const phrase='Сейчас в расписании есть такие тренировки: '+names+'. Какое направление вас интересует?';
+  const recorded=sections.map(section=>sectionVoice.get(section)).filter(Boolean).map(name=>'catalog:'+name);
+  const keys=recorded.length?['catalog:intro',...recorded]:['catalog:custom-only'];
+  if(recorded.length&&recorded.length<sections.length) keys.push('catalog:custom');
+  keys.push('catalog:choose');
+  call.catalog={phrase,keys};
+  call.stage=2;
+  call.trial??={};
+  return askTrial(0,phrase);
+}
 function botVoiceKeys(phrase){
+  if(call?.catalog?.phrase===phrase) return [...call.catalog.keys];
   if(Object.hasOwn(botVoiceClips,phrase)) return [phrase];
   const offer=phrase.startsWith('По расписанию подходит ');
   const confirmation=phrase.startsWith('Передам администратору запрос на пробное: ');
