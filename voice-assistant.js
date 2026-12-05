@@ -120,6 +120,21 @@ function callerIntent(reply){
     return ['talk','confirmLater','handoff'].find(answer=>call.choices.includes(answer));
   }
 }
+function asksToRepeat(reply){
+  const words=reply.toLowerCase().replace(/ё/g,'е').match(/[а-я0-9]+/g)?.join(' ')||'';
+  const request=words.replace(/^(?:(?:извините|простите|пожалуйста|ой|что что) )+/,'');
+  return /^(?:(?:вы |ты )?(?:можете|можешь|могли бы|не могли бы|можно) (?:вы |ты )?)?(?:(?:пожалуйста|еще раз) )?(?:повторите|повтори|повторить|переозвучьте|переозвучить)(?: |$)/.test(request)||
+    /^(?:я )?не (?:расслышал[аи]?|услышал[аи]?|понял[аи]?|разобрал[аи]?)(?:$| (?:вас|вопрос|что вы сказали|что вы спросили|можно|давайте|повторите|еще раз|скажите|пожалуйста)(?: |$))/.test(request)||
+    /^(?:(?:а |можно |давайте |скажите |скажи |произнесите |озвучьте |задайте вопрос )?еще раз|что вы (?:сказали|спросили)|какой был вопрос|повтор вопроса|плохо слышно)(?: (?:пожалуйста|вопрос|свой вопрос|скажите))?$/.test(request)||
+    /^(?:скажите|произнесите|озвучьте|задайте) (?:это |(?:свой )?вопрос )?(?:пожалуйста )?еще раз(?: пожалуйста)?$/.test(request);
+}
+function repeatCurrentPhrase(){
+  const input=modal.querySelector('[name=reply]');
+  if(input) input.value='';
+  const status=$('#voice-status');
+  if(status) status.textContent='';
+  speakBot();
+}
 function callerInput(){
   return field('Реплика абонента',input('reply','','text','required maxlength="250" autocomplete="off" placeholder="Ответьте голосом или введите реплику"'),true)+
     (Recognition?more('Ответить голосом','listen'):'<p class="row-sub">В этом браузере можно ввести реплику текстом.</p>')+
@@ -140,7 +155,7 @@ function openStage(phrases,answers){
     '<p class="row-sub">'+e(call.phone)+' · Шаг '+(call.stage+1)+' из 5</p>'+
     (transcript?'<details><summary>Предыдущие реплики</summary><ol>'+transcript+'</ol></details>':'')+
     '<p class="call-phrase">'+e(phrase)+'</p>'+
-    more('Озвучить реплику','speak')+'<span id="playback-status" class="row-sub" role="status"></span>'+
+    more('Повторить реплику','speak')+'<span id="playback-status" class="row-sub" role="status"></span>'+
     (answers.length?callerInput():'')+
     actions(answers.length?'Передать ответ':'Завершить звонок',noAnswer),
     values=>{
@@ -149,6 +164,7 @@ function openStage(phrases,answers){
         return advanceCall({});
       }
       const reply=values.reply.trim();
+      if(asksToRepeat(reply)) return repeatCurrentPhrase();
       const correction=call.stage===3&&call.trial?trialFields(reply):{};
       const isCorrection=Object.keys(correction).length>0;
       const answer=callerIntent(reply);
@@ -161,6 +177,7 @@ function openStage(phrases,answers){
       advanceCall({answer,reply});
     });
   call.phrase=phrase;
+  speakBot();
 }
 function closeCall(result,phrase){
   call.stage=4;
@@ -237,10 +254,11 @@ function askTrial(index){
   const phrase=questions[index][callLog().length%2];
   show(call.direction+' звонок · Доп. вопросы',
     '<p class="row-sub">Шаг 3 из 5</p><p class="call-phrase">'+e(phrase)+'</p>'+
-    more('Озвучить вопрос','speak')+'<span id="playback-status" class="row-sub" role="status"></span>'+
+    more('Повторить вопрос','speak')+'<span id="playback-status" class="row-sub" role="status"></span>'+
     callerInput()+actions('Передать ответ',more('Связь с администратором','trialstaff')),
     values=>{
       const reply=values.reply.trim();
+      if(asksToRepeat(reply)) return repeatCurrentPhrase();
       if(!reply) return 'Ответьте на вопрос, чтобы продолжить.';
       const answer=callerIntent(reply);
       if(['staff','optout','later','finish'].includes(answer)){
@@ -255,11 +273,12 @@ function askTrial(index){
       nextTrialQuestion();
     });
   call.phrase=phrase;
+  speakBot();
 }
 function voiceReplyReady(index,reply){
   const last=reply.toLowerCase().replace(/ё/g,'е').match(/[а-я0-9]+/g)?.at(-1);
   if(!last||/^(а|или|и|но|то|с|в|к|до|после|около|где|не|по|наверное|эм|хм+|вв+)$/.test(last)) return false;
-  if(callerIntent(reply)) return true;
+  if(asksToRepeat(reply)||callerIntent(reply)) return true;
   if(index===null) return call.stage===3&&call.trial&&Object.keys(trialFields(reply)).length>0;
   return Boolean(trialFields(reply,index)[trialKeys[index]]);
 }
@@ -482,6 +501,7 @@ const botVoiceClips={
   "Подскажите возраст того, кто будет заниматься.": "voice/clip-011.mp3",
   "Участник уже занимался единоборствами или придёт впервые?": "voice/clip-012.mp3",
   "Есть ли у участника опыт занятий?": "voice/clip-013.mp3",
+  "Когда удобнее заниматься: днём, вечером или в любое время?": "voice/trial-time-question.wav",
   "В какое время вам удобнее прийти?": "voice/clip-015.mp3",
   "Хорошо, уберу номер из очереди перезвонов. Спасибо, до свидания!": "voice/clip-030.mp3",
   "Спасибо, что сообщили. Хорошего дня!": "voice/clip-031.mp3",
@@ -535,7 +555,7 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
     player.play().catch(()=>{
       if(botAudio!==player) return;
       stopBotVoice();
-      if(status) status.textContent='Озвучка не запустилась. Нажмите кнопку ещё раз.';
+      if(status) status.textContent='Озвучка не запустилась. Нажмите «Повторить».';
     });
   }
   player.onended=playNext;
