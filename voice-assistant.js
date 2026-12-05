@@ -531,7 +531,7 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
     if(botAudio!==player) return;
     const key=keys.shift();
     if(!key){botAudio=null;return;}
-    player.src=botVoiceClips[key]+'?v=fitnessplus-greeting-3';
+    player.src=botVoiceClips[key]+'?v=fitnessplus-connected';
     player.play().catch(()=>{
       if(botAudio!==player) return;
       stopBotVoice();
