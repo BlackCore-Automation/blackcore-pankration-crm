@@ -116,6 +116,7 @@ function callerIntent(reply){
   if(accepts && !/не (?:устраивает|подойдет|согласен|согласна)|не сейчас/.test(words))
     return ['talk','confirmLater','handoff'].find(answer=>call.choices.includes(answer));
   if(/^(нет|не согласен|не подходит)( |$)/.test(afterGreeting)&&call.stage!==2){
+    if(call.stage===3&&call.trial&&trialFields(reply).section) return;
     if(call.choices.includes('talk')) return 'later';
     if(call.choices.includes('finish')) return 'finish';
   }
@@ -214,10 +215,17 @@ function readAge(text){
 }
 function trialFields(reply,index){
   const text=reply.toLowerCase().replace(/ё/g,'е');
-  const normalized=text.replace(/[^а-яa-z0-9]/g,'');
+  const correction=/(?:^|[^а-я])(?:хотя\s+нет|ой\s+нет|нет[\s,]+(?:лучше|давайте|все[\s-]*таки)|(?:а|но|давайте)\s+лучше|точнее|вернее|передумал[а]?)(?=[^а-я]|$)/;
+  let sectionText=text.split(correction).at(-1);
+  if(/(?:^|[^а-я])не\s+[^.!?]+?[,\s]+а\s+/.test(sectionText)){
+    sectionText=sectionText.split(/[,\s]+а\s+/).at(-1);
+  }else{
+    sectionText=sectionText.split(/[,\s]+(?:а|но)\s+не\s+/)[0];
+  }
+  const normalized=sectionText.replace(/[^а-яa-z0-9]/g,'');
   const aliases={'Грэпплинг':/гр[эе]пп?линг/,'Вольная борьба':/вольн(?:ая|ую|ой)борьб/,'Греко-римская борьба':/грекоримск/,'Дзюдо':/дзюдо/,'Саньда':/сань?д[ауе]/,'Самбо':/самбо/};
   const sections=[...new Set([...groupNames,...data.sessions.map(s=>s.section)])].filter(s=>
-    s==='Бокс'?/(?:^|[^а-яa-z])бокс(?:а|е|ом|у)?(?:$|[^а-яa-z])/.test(text):
+    s==='Бокс'?/(?:^|[^а-яa-z])бокс(?:а|е|ом|у)?(?:$|[^а-яa-z])/.test(sectionText):
     normalized.includes(s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]/g,''))||aliases[s]?.test(normalized));
   const fields={};
   if(sections.length===1) fields.section=sections[0];
@@ -292,10 +300,11 @@ function askTrial(index,customPhrase){
 }
 function voiceReplyReady(index,reply){
   const last=reply.toLowerCase().replace(/ё/g,'е').match(/[а-я0-9]+/g)?.at(-1);
-  if(!last||/^(а|или|и|но|то|с|в|к|до|после|около|где|не|по|наверное|эм|хм+|вв+)$/.test(last)) return false;
+  if(!last||/^(а|или|и|но|то|с|в|к|до|после|около|где|не|по|хотя|лучше|давайте|точнее|вернее|передумал[а]?|наверное|эм|хм+|вв+)$/.test(last)) return false;
   if(asksToRepeat(reply)||callerIntent(reply)) return true;
   if(index===null) return call.stage===3&&call.trial&&Object.keys(trialFields(reply)).length>0;
-  return Boolean(trialFields(reply,index)[trialKeys[index]]);
+  const fields=trialFields(reply,index);
+  return Boolean(fields[trialKeys[index]]||(fields.section&&fields.section!==call.trial?.section));
 }
 function listenToCaller(){
   if(!Recognition||listening) return;
@@ -455,6 +464,7 @@ function advanceCall(values){
       call.trial=null;
       call.task='';
       call.slotLabel='';
+      call.slotVoice=null;
       call.section='';
       call.stage=1;
       return openStage(['Хорошо, продолжим. Чем могу помочь?','Конечно, давайте продолжим. Что хотите уточнить?'],
@@ -467,6 +477,7 @@ function advanceCall(values){
   if(answer==='price'||answer==='staff'){
     call.stage=3;
     call.slotLabel='';
+    call.slotVoice=null;
     call.task=answer==='price'?'Уточнить стоимость у администратора и связаться с абонентом.':(call.task||'Абонент просит поговорить с администратором.');
     return openStage([answer==='price'?'Стоимость уточнит администратор. Можно передать ему ваш номер для ответа?':'Могу передать администратору ваш номер. Вам подходит?'],
       [['handoff','Да, передайте номер'],['finish','Нет, спасибо']]);
@@ -496,6 +507,7 @@ function advanceCall(values){
     const slot=slots[0];
     const label=slot?slot.section+', '+displayDay(slot.date)+' в '+slot.time:'';
     call.slotLabel=label;
+    call.slotVoice=slot;
     const details=' Возраст: '+age+'. Опыт: '+values.experience+'. Удобное время: '+values.preference+'.';
     call.task=slot?'Согласовать пробное занятие: '+label+'.'+details:'Подобрать группу: '+call.section+'.'+details;
     call.stage=3;
@@ -565,6 +577,7 @@ function listTrainingDirections(){
   if(!sections.length){
     call.stage=3;
     call.slotLabel='';
+    call.slotVoice=null;
     call.task='Уточнить у администратора доступные тренировки и связаться с абонентом.';
     return openStage(['Сейчас в расписании нет тренировок. Могу передать вопрос администратору.'],
       [['handoff','Да, передайте'],['finish','Нет, спасибо']]);
@@ -580,13 +593,46 @@ function listTrainingDirections(){
   call.trial??={};
   return askTrial(0,phrase);
 }
+const slotVoiceClips = Object.fromEntries([
+  'offer-start','confirm-start','offer-end','confirm-end','time',
+  'hour-1','hour-2','hour-5','minute-1','minute-2','minute-5','number-female-1','number-female-2',
+  ...[...Array.from({length:20},(_,i)=>i+1),30].map(day=>'day-'+day),
+  ...Array.from({length:12},(_,i)=>'month-'+(i+1)),
+  ...[...Array.from({length:21},(_,i)=>i),30,40,50].map(n=>'number-'+n)
+].map(key=>['slot:'+key,'voice/slot-'+key+'.wav']));
+function spokenNumber(n,feminine=false){
+  if(feminine&&[1,2].includes(n%10)&&!(n>=11&&n<=12)){
+    const unit='slot:number-female-'+n%10;
+    return n<10?[unit]:['slot:number-'+(n-n%10),unit];
+  }
+  if(n<=20||n%10===0) return ['slot:number-'+n];
+  return ['slot:number-'+(n-n%10),'slot:number-'+n%10];
+}
+function numberEnding(n){
+  return n%100>=11&&n%100<=14?5:n%10===1?1:n%10>=2&&n%10<=4?2:5;
+}
+function slotSpeech({section,date,time},kind){
+  const [,month,day]=date.split('-').map(Number);
+  const [hour,minute]=time.split(':').map(Number);
+  const keys=['slot:'+kind+'-start'];
+  if(sectionVoice.has(section)) keys.push('catalog:'+sectionVoice.get(section));
+  if(day>20&&day!==30){
+    keys.push('slot:number-'+(day>30?30:20),'slot:day-'+(day%10));
+  }else keys.push('slot:day-'+day);
+  keys.push('slot:month-'+month,'slot:time',...spokenNumber(hour),'slot:hour-'+numberEnding(hour));
+  if(minute) keys.push(...spokenNumber(minute,true),'slot:minute-'+numberEnding(minute));
+  keys.push('slot:'+kind+'-end');
+  return keys;
+}
 function botVoiceKeys(phrase){
   if(call?.catalog?.phrase===phrase) return [...call.catalog.keys];
   if(Object.hasOwn(botVoiceClips,phrase)) return [phrase];
   const offer=phrase.startsWith('По расписанию подходит ');
   const confirmation=phrase.startsWith('Передам администратору запрос на пробное: ');
-  if(offer) return ['schedule-offer'];
-  if(confirmation) return ['schedule-confirm'];
+  if(offer||confirmation){
+    const kind=offer?'offer':'confirm';
+    return call?.slotVoice?slotSpeech(call.slotVoice,kind):['schedule-'+kind];
+  }
   return [];
 }
 function speakBot(phrase=call?.phrase,status=$('#playback-status')){
@@ -596,7 +642,7 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
   const keys=botVoiceKeys(phrase);
   stopBotVoice();
   listening?.abort();
-  if(!keys.length||keys.some(key=>!Object.hasOwn(botVoiceClips,key))){
+  if(!keys.length||keys.some(key=>!(botVoiceClips[key]||slotVoiceClips[key]))){
     if(status) status.textContent='Реплика доступна в тексте.';
     return;
   }
@@ -606,7 +652,7 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
     if(botAudio!==player) return;
     const key=keys.shift();
     if(!key){botAudio=null;return;}
-    player.src=botVoiceClips[key]+'?v=fitnessplus-connected';
+    player.src=(botVoiceClips[key]||slotVoiceClips[key])+'?v=fitnessplus-connected';
     player.play().catch(()=>{
       if(botAudio!==player) return;
       stopBotVoice();
