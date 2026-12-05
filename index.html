@@ -40,7 +40,12 @@ aside {
   background: var(--rail); border-right: 1px solid var(--divider); display: flex;
   flex-direction: column; position: sticky; top: 0; height: 100dvh; padding: 23px 15px 16px;
 }
-.logo { display: flex; align-items: center; gap: 9px; padding: 0 3px 29px; }
+.logo, .profile {
+  display: flex; align-items: center; gap: 9px; min-height: 44px;
+  background: transparent; border-radius: 5px; text-align: left;
+}
+.logo { padding: 3px; margin: -3px 0 26px; }
+.logo:hover, .profile:hover, .profile[aria-current="page"] { background: var(--surface-raised); }
 .logo-icon { display: block; background: var(--core) center / contain no-repeat; flex-shrink: 0; }
 .logo-icon { width: 37px; height: 37px; }
 .logo b { display: block; font-size: 15px; font-weight: 500; letter-spacing: .22em; line-height: 1.4; white-space: nowrap; }
@@ -60,8 +65,7 @@ aside {
 .nav button:hover, .nav button[aria-current="page"] { background: var(--surface-raised); color: var(--ink); }
 .nav button[aria-current="page"] { background: var(--surface-raised); border-color: var(--panel-edge); font-weight: 650; }
 .profile {
-  margin-top: auto; border-top: 1px solid var(--line); padding: 16px 3px 1px;
-  display: flex; gap: 10px; align-items: center; font-size: 14px;
+  margin-top: auto; padding: 8px 3px; font-size: 14px;
 }
 .avatar {
   display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0;
@@ -70,6 +74,16 @@ aside {
 }
 .profile b, .profile small { display: block; }
 .profile b { font-weight: 550; }
+.account-panel { max-width: 640px; }
+.account-header { justify-content: flex-start; gap: 14px; }
+.account-header .avatar { width: 52px; height: 52px; font-size: 17px; }
+.account-details { margin: 0; padding: 0 18px 6px; }
+.account-details div {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--divider);
+}
+.account-details dt { color: var(--muted); font-size: 14px; }
+.account-details dd { margin: 0; overflow-wrap: anywhere; }
 .topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 13px 32px; background: var(--rail); border-bottom: 1px solid var(--divider);
@@ -408,10 +422,15 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
   .login-panel { padding: 24px 20px; border-width: 1px 0 0; }
   .login-form { margin-top: 18px; }
   .shell { display: block; }
-  aside { height: auto; position: static; border-right: 0; padding: 9px 12px 10px; }
-  .logo { padding: 0 0 7px; }
+  aside {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    gap: 4px 8px; height: auto; position: static; border-right: 0; padding: 9px 12px 10px;
+  }
+  .logo { justify-self: start; margin: 0; }
   .logo-icon { width: 33px; height: 33px; }
-  .profile { display: none; }
+  .profile { grid-column: 2; grid-row: 1; margin: 0; padding: 4px 5px; }
+  .profile-label { display: none; }
+  .nav { grid-column: 1 / -1; }
   .nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 3px 4px 5px; }
   .nav button { min-height: 44px; padding: 8px; line-height: 1.2; }
   .nav svg { width: 16px; height: 16px; }
@@ -493,9 +512,11 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
 <div class="shell" id="crm-view" hidden>
 <a class="skip-link" href="#main">К содержанию</a>
 <aside>
-<div class="logo"><span class="logo-icon" aria-hidden="true"></span><div><b>BLACK core</b><small>CRM спортклуба</small></div></div>
+<button type="button" class="logo" data-action="nav:today" aria-label="BLACK core · На главную CRM"><span class="logo-icon" aria-hidden="true"></span><span><b>BLACK core</b><small>CRM спортклуба</small></span></button>
 <nav class="nav" id="nav" aria-label="Разделы CRM"></nav>
-<div class="profile"><span class="avatar">АД</span><div><b>Администратор</b><small>Клуб FitnessPlus</small></div></div>
+<button type="button" class="profile" id="profile-button" data-action="nav:profile" aria-label="Мой профиль">
+  <span class="avatar" aria-hidden="true"></span><span class="profile-label"><b></b><small></small></span>
+</button>
 </aside>
 <div class="workspace">
 <div class="brand-art workspace-backdrop" aria-hidden="true" hidden><span class="brand-mark workspace-mark"></span></div>
@@ -632,8 +653,13 @@ let funnelSection='';
 let funnelStage='received';
 let toastTimer;
 const demoSessionKey='pankration-crm-demo-session-v2';
-let demoActive=false;
-try { demoActive=sessionStorage.getItem(demoSessionKey)==='active'; } catch { }
+const demoAdmin={login:'admin',password:'1234',name:'Администратор',role:'Администратор',club:'Клуб FitnessPlus',initials:'АД'};
+const demoAccounts=new Map([[demoAdmin.login,demoAdmin]]);
+let currentUser=null;
+try {
+  const savedLogin=sessionStorage.getItem(demoSessionKey);
+  currentUser=demoAccounts.get(savedLogin==='active'?demoAdmin.login:savedLogin)??null;
+} catch { }
 const brandVideoSources = '<source src="today-header.webm" type=\'video/webm; codecs="vp9"\'>'+
   '<source src="today-header.mp4" type="video/mp4">';
 const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -878,7 +904,19 @@ function renderFunnel() {
     options([['','Все секции'],...sectionOptions().map(name=>[name,name])],funnelSection)+'</select></label></div></div>'+
     '<div id="funnel-results">'+funnelResults()+'</div></section>';
 }
-const views={today:renderToday,leads:renderLeads,trials:renderTrials,schedule:renderSchedule,funnel:renderFunnel,calls:renderCalls};
+const profileTitle='Мой профиль';
+function renderProfile() {
+  const {name,initials,login,role,club}=currentUser;
+  return '<div class="heading"><h1>'+profileTitle+'</h1></div>'+
+    '<section class="panel account-panel" aria-labelledby="account-name">'+
+    '<div class="panel-head account-header"><span class="avatar" aria-hidden="true">'+e(initials)+'</span>'+
+    '<h2 id="account-name">'+e(name)+'</h2></div>'+
+    '<dl class="account-details">'+
+    '<div><dt>Логин</dt><dd>'+e(login)+'</dd></div>'+
+    '<div><dt>Роль</dt><dd>'+e(role)+'</dd></div>'+
+    '<div><dt>Организация</dt><dd>'+e(club)+'</dd></div></dl></section>';
+}
+const views={today:renderToday,leads:renderLeads,trials:renderTrials,schedule:renderSchedule,funnel:renderFunnel,calls:renderCalls,profile:renderProfile};
 function updateBrandVideo(art,active) {
   if(!art) return;
   const existing=art.querySelector('video');
@@ -911,6 +949,7 @@ function updateBrandVideo(art,active) {
 }
 function render() {
   const boardScroll=$('.lead-board')?.scrollLeft;
+  const demoActive=Boolean(currentUser);
   $('#login-view').hidden=demoActive;
   $('#crm-view').hidden=!demoActive;
   updateBrandVideo($('.login-artwork'), !demoActive);
@@ -921,17 +960,22 @@ function render() {
     $('#main').replaceChildren();
     return;
   }
-  $('#crumb').textContent=pages[page];
+  $('#profile-button .avatar').textContent=currentUser.initials;
+  $('#profile-button b').textContent=currentUser.name;
+  $('#profile-button small').textContent=currentUser.club;
+  if(page==='profile') $('#profile-button').setAttribute('aria-current','page');
+  else $('#profile-button').removeAttribute('aria-current');
+  $('#crumb').textContent=page==='profile'?profileTitle:pages[page];
   $('#nav').innerHTML=Object.entries(pages).map(([id,label])=>'<button type="button" data-action="nav:'+id+'"'+(id===page?' aria-current="page"':'')+'>'+icon(id)+e(label)+'</button>').join('');
   $('#main').innerHTML=views[page]();
   const board=$('.lead-board');
   if(board&&boardScroll!==undefined) board.scrollLeft=boardScroll;
   if(!storageOk) $('#main').insertAdjacentHTML('afterbegin','<div class="notice" role="status">Браузер заблокировал локальное хранилище. Изменения действуют до закрытия страницы.</div>');
 }
-function setDemoSession(active) {
-  demoActive=active;
+function setDemoSession(user) {
+  currentUser=user;
   try {
-    if(active) sessionStorage.setItem(demoSessionKey,'active');
+    if(user) sessionStorage.setItem(demoSessionKey,user.login);
     else sessionStorage.removeItem(demoSessionKey);
   } catch { }
   page='today';
@@ -946,7 +990,7 @@ function setDemoSession(active) {
   $('#toast').textContent='';
   render();
   window.scrollTo(0,0);
-  $(active?'#main':'#login-title').focus({preventScroll:true});
+  $(user?'#main':'#login-title').focus({preventScroll:true});
 }
 function toast(message) {
   clearTimeout(toastTimer);
@@ -1299,9 +1343,10 @@ loginForm.addEventListener('input',()=>{
 });
 loginForm.addEventListener('submit',event=>{
   event.preventDefault();
-  if(demoActive) return;
+  if(currentUser) return;
   const {username,password}=loginForm.elements;
-  if(username.value.trim()!=='admin'||password.value!=='1234'){
+  const user=demoAccounts.get(username.value.trim());
+  if(!user||password.value!==user.password){
     loginError.hidden=false;
     username.setAttribute('aria-invalid','true');
     password.setAttribute('aria-invalid','true');
@@ -1310,7 +1355,7 @@ loginForm.addEventListener('submit',event=>{
     return;
   }
   loginForm.reset();
-  setDemoSession(true);
+  setDemoSession(user);
 });
 modal.addEventListener('close',()=>{
   listening?.abort();
@@ -1322,19 +1367,20 @@ document.addEventListener('click',event=>{
   if(!button) return;
   const [action,id,viewFilter] = button.dataset.action.split(':');
   if(action==='sign-out') {
-    setDemoSession(false);
+    setDemoSession(null);
     return;
   }
-  if(!demoActive) return;
+  if(!currentUser) return;
   if(action==='nav'){
     const showSection=()=>{
-      if(!demoActive) return;
+      if(!currentUser) return;
       page=id;
       filter=viewFilter||'all';
       query='';
       render();
       window.scrollTo(0,0);
-      $('#nav [aria-current=page]').focus({preventScroll:true});
+      const focusTarget=button.closest('#nav')?$('#nav [aria-current=page]'):$('#main');
+      focusTarget.focus({preventScroll:true});
     };
     if(page!==id&&!motionPreference?.matches&&document.startViewTransition) {
       document.startViewTransition(showSection);
@@ -1428,7 +1474,7 @@ document.addEventListener('dragend',()=>{
   document.querySelectorAll('.is-dragging').forEach(card=>card.classList.remove('is-dragging'));
 });
 setInterval(()=>{
-  if(demoActive&&(page==='leads'||page==='today'||page==='funnel')) updateOverdueBadges();
+  if(currentUser&&(page==='leads'||page==='today'||page==='funnel')) updateOverdueBadges();
 },5000);
 window.addEventListener('storage',event=>{
   if(event.key===key&&event.newValue&&!modal.open){
@@ -1437,8 +1483,8 @@ window.addEventListener('storage',event=>{
   }
 });
 motionPreference?.addEventListener('change',()=>{
-  updateBrandVideo($('.login-artwork'), !demoActive);
-  updateBrandVideo($('.workspace-backdrop'), demoActive);
+  updateBrandVideo($('.login-artwork'), !currentUser);
+  updateBrandVideo($('.workspace-backdrop'), Boolean(currentUser));
 });
 render();
 
