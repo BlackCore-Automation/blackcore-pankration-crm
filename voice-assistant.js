@@ -215,8 +215,9 @@ function readAge(text){
 function trialFields(reply,index){
   const text=reply.toLowerCase().replace(/ё/g,'е');
   const normalized=text.replace(/[^а-яa-z0-9]/g,'');
-  const aliases={'Грэпплинг':/гр[эе]пп?линг/,'FitnessPlus':/фитнес(?:плюс|плас)|панкратион/,'Вольная борьба':/вольн(?:ая|ую|ой)борьб/,'Греко-римская борьба':/грекоримск/,'Дзюдо':/дзюдо/,'Саньда':/сань?д[ауе]/,'Самбо':/самбо/};
+  const aliases={'Грэпплинг':/гр[эе]пп?линг/,'Вольная борьба':/вольн(?:ая|ую|ой)борьб/,'Греко-римская борьба':/грекоримск/,'Дзюдо':/дзюдо/,'Саньда':/сань?д[ауе]/,'Самбо':/самбо/};
   const sections=[...new Set([...groupNames,...data.sessions.map(s=>s.section)])].filter(s=>
+    s==='Бокс'?/(?:^|[^а-яa-z])бокс(?:а|е|ом|у)?(?:$|[^а-яa-z])/.test(text):
     normalized.includes(s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]/g,''))||aliases[s]?.test(normalized));
   const fields={};
   if(sections.length===1) fields.section=sections[0];
@@ -540,7 +541,7 @@ const botVoiceClips={
   "catalog:greco-roman": "voice/catalog-greco-roman.wav",
   "catalog:grappling": "voice/catalog-grappling.wav",
   "catalog:judo": "voice/catalog-judo.wav",
-  "catalog:fitnessplus": "voice/catalog-fitnessplus.wav",
+  "catalog:boxing": "voice/catalog-boxing.wav",
   "catalog:sambo": "voice/catalog-sambo.wav",
   "catalog:sanda": "voice/catalog-sanda.wav",
   "schedule-offer": "voice/schedule-offer.wav",
@@ -555,7 +556,7 @@ function stopBotVoice(){
 }
 const sectionVoice = new Map([
   ['Вольная борьба','freestyle'],['Греко-римская борьба','greco-roman'],
-  ['Грэпплинг','grappling'],['Дзюдо','judo'],['FitnessPlus','fitnessplus'],
+  ['Грэпплинг','grappling'],['Дзюдо','judo'],['Бокс','boxing'],
   ['Самбо','sambo'],['Саньда','sanda']
 ]);
 function listTrainingDirections(){

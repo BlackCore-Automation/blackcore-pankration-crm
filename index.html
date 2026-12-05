@@ -529,7 +529,7 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
 </div>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="voice-assistant.js?v=training-catalog"></script>
+<script src="voice-assistant.js?v=boxing-catalog"></script>
 <script>
 
 'use strict';
@@ -560,7 +560,7 @@ const leadLanes = [
 const leadDragType='application/x-fitnessplus-lead';
 const outcomes = {booked:'Запланировано',attended:'Пришёл',absent:'Не пришёл'};
 const weekdays = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
-const groupNames = ['Вольная борьба','Греко-римская борьба','Грэпплинг','Дзюдо','FitnessPlus','Самбо','Саньда'];
+const groupNames = ['Вольная борьба','Греко-римская борьба','Грэпплинг','Дзюдо','Бокс','Самбо','Саньда'];
 const traineeOptions=[['','Не указано'],['adult','Взрослый'],['child','Ребёнок']];
 const experienceOptions=[['','Не указан'],['beginner','Новичок'],['experienced','С опытом']];
 const sourceOptions=[['','Не указан'],['maps','Яндекс Карты'],['vk','ВКонтакте'],['referral','По рекомендации'],['website','Сайт'],['other','Другой']];
@@ -596,21 +596,21 @@ function seed() {
   const day=weekDay(date);
   const items = [
     ['s1',day,'Грэпплинг','8–12 лет','Алексей Орлов','17:30'],
-    ['s2',day,'FitnessPlus','13–17 лет','Игорь Белов','19:00'],
+    ['s2',day,'Бокс','13–17 лет','Игорь Белов','19:00'],
     ['s3',(day+1)%7,'Саньда','18+','Мария Волкова','18:30'],
     ['s4',(day+2)%7,'Грэпплинг','8–12 лет','Алексей Орлов','17:30'],
     ['s5',(day+3)%7,'Самбо','10–14 лет','Денис Ким','12:00'],
-    ['s6',(day+5)%7,'FitnessPlus','18+','Игорь Белов','19:00']
+    ['s6',(day+5)%7,'Бокс','18+','Игорь Белов','19:00']
   ];
   const sessions=items.map(([id,day,section,age,coach,time])=>({id,day,section,age,coach,time}));
   const entries = [
     ['l1','Елена Соколова','0101','Грэпплинг','new',date,'Хочет записать сына, 10 лет. Удобно вечером.'],
-    ['l2','Дмитрий Волков','0102','FitnessPlus','new',shift(date,1),'Просил рассказать о пробном занятии.'],
+    ['l2','Дмитрий Волков','0102','Бокс','new',shift(date,1),'Просил рассказать о пробном занятии.'],
     ['l3','Анна Морозова','0103','Саньда','new','', 'Интересуется взрослой группой.'],
     ['l4','Павел Орлов','0104','Самбо','missed',shift(date,-1),'Повторить звонок после 15:00.'],
     ['l5','Ольга Лебедева','0105','Грэпплинг','contacted',date,'Уточняет удобный день для ребёнка.'],
     ['l6','Иван Белов','0106','Грэпплинг','booked','','Придёт с родителем.'],
-    ['l7','Алина Романова','0107','FitnessPlus','booked','','Уже занималась борьбой.'],
+    ['l7','Алина Романова','0107','Бокс','booked','','Уже занималась борьбой.'],
     ['l8','Елена Соколова','0101','Самбо','rejected','','Весной не подошло время.']
   ];
   const leads=entries.map(([id,name,number,section,status,follow,note],i)=>({id,name,phone:'+7 (900) 000-'+number.slice(0,2)+'-'+number.slice(2),section,status,follow,note,created:shift(date,i===7?-45:Math.floor(i/-4))}));
@@ -623,14 +623,23 @@ function seed() {
 }
 function readDemoData(saved) {
   const parsed=JSON.parse(saved);
+  const oldBoxingSection=/^(панкратион|fitnessshock|fitnessplus)$/i;
   for(const record of [...parsed.leads,...parsed.sessions,...parsed.trials]){
-    if(/^(панкратион|fitnessshock)$/i.test(record.section??'')) record.section='FitnessPlus';
+    if(oldBoxingSection.test(record.section??'')) record.section='Бокс';
   }
   const automaticTrialEvents=['Добавлена пробная тренировка','Изменена запись на пробную','Отмечено посещение','Пробная снова запланирована','Отправлено напоминание'];
   for(const lead of parsed.leads){
     for(const event of lead.events||[]){
-      if(event.detail&&automaticTrialEvents.includes(event.title)) event.detail=event.detail.replace(/панкратион|fitnessshock/gi,'FitnessPlus');
-      if(event.reminder) event.reminder=event.reminder.replace(/панкратион|fitnessshock/gi,'FitnessPlus');
+      if(event.detail&&automaticTrialEvents.includes(event.title)) event.detail=event.detail.replace(/(, )(?:панкратион|fitnessshock|fitnessplus)(?=, )/i,'$1Бокс');
+      if(typeof event.reminder==='string'){
+        try {
+          const key=JSON.parse(event.reminder);
+          if(Array.isArray(key)&&oldBoxingSection.test(key[3]??'')){
+            key[3]='Бокс';
+            event.reminder=JSON.stringify(key);
+          }
+        } catch { }
+      }
     }
   }
   return parsed;
