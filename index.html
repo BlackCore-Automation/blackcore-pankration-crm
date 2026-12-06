@@ -124,7 +124,6 @@ main { max-width: 1440px; margin: auto; padding: 24px 32px 38px; }
 .stat b { font-size: 21px; line-height: 1.1; letter-spacing: -.04em; font-weight: 650; font-variant-numeric: tabular-nums; }
 .stat span { font-size: 14px; color: var(--muted); }
 .dash-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr); gap: 17px; align-items: start; }
-.stack { display: grid; gap: 17px; }
 .panel, .week { border-radius: 8px; min-width: 0; }
 .panel, .week, .funnel-glass, .login-panel, dialog {
   border: 1px solid var(--panel-edge); background: var(--panel-fill);
@@ -270,6 +269,10 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
 .lead-profile .close { min-width: 44px; min-height: 44px; }
 .lead-profile-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; }
 .lead-profile h3 { font-size: 15px; font-weight: 650; margin-bottom: 10px; }
+.lead-trial .row-sub + button { margin-top: 8px; }
+.lead-draft { margin-top: 8px; }
+.fields .trial-check { display: flex; align-items: center; gap: 8px; }
+.trial-check input { width: 18px; height: 18px; min-height: 0; flex-shrink: 0; accent-color: var(--accent); }
 .lead-child { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 105px); gap: 10px; }
 .lead-trial { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--divider); }
 .lead-trial dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; font-size: 14px; margin: 0 0 10px; }
@@ -409,7 +412,6 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
 @media (max-width: 1050px) {
   :root { --sidebar: 192px; }
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
-  .stack.side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   main { padding: 20px 23px 32px; }
   .topbar { padding-inline: 23px; }
 }
@@ -443,7 +445,6 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
   .stat { padding: 8px 4px; }
   .stat span { font-size: 13px; }
   .stat b { font-size: 19px; }
-  .stack.side { grid-template-columns: 1fr; }
   .schedule-day { grid-template-columns: minmax(0, 1fr); }
   .schedule-day h2 { padding: 12px 14px 0; }
   .day-sessions { border-left: 0; }
@@ -530,7 +531,7 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <div id="toast" class="toast" role="status"></div>
 <script src="chat/inbox.js?v=6"></script>
-<script src="voice-assistant.js?v=voice-slot-details"></script>
+<script src="voice-assistant.js?v=voice-handoff"></script>
 <script>
 
 'use strict';
@@ -564,7 +565,7 @@ const weekdays = ['Понедельник','Вторник','Среда','Чет
 const groupNames = ['Вольная борьба','Греко-римская борьба','Грэпплинг','Дзюдо','Бокс','Самбо','Саньда'];
 const traineeOptions=[['','Не указано'],['adult','Взрослый'],['child','Ребёнок']];
 const experienceOptions=[['','Не указан'],['beginner','Новичок'],['experienced','С опытом']];
-const sourceOptions=[['','Не указан'],['maps','Яндекс Карты'],['vk','ВКонтакте'],['referral','По рекомендации'],['website','Сайт'],['other','Другой']];
+const sourceOptions=[['','Не указан'],['maps','Яндекс Карты'],['vk','ВКонтакте'],['referral','По рекомендации'],['website','Сайт'],['voice','Голосовой бот'],['other','Другой']];
 const clock = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Omsk',dateStyle:'short'});
 const longDate = new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 const shortDate = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'});
@@ -579,6 +580,12 @@ function weekDay(day) {
   return (new Date(day + 'T12:00:00Z').getUTCDay()+6)%7;
 }
 const today = (now=Date.now()) => clock.format(new Date(now));
+const slotStarted=(date,time,now=Date.now())=>Date.parse(date+'T'+time+':00+06:00')<=now;
+function sessionFitsAge(session,age) {
+  const years=session.age.match(/\d+/g)?.map(Number);
+  if(!age||!years) return null;
+  return age>=years[0]&&(session.age.includes('+')||age<=(years[1]??years[0]));
+}
 const displayDay = day => day ? shortDate.format(new Date(day+'T12:00:00Z')) : '—';
 const phoneDigits = phone => {
   const formatted=String(phone).trim();
@@ -654,7 +661,8 @@ try {
 } catch { storageOk=false; }
 let page='today';
 let leadView='table';
-let filter='all';
+let leadFilter='all';
+let trialFilter='all';
 let query='';
 const funnelPeriods=[['7','Последние 7 дней'],['30','Последние 30 дней'],['90','Последние 90 дней'],['all','Всё время']];
 const funnelPercent=new Intl.NumberFormat('ru-RU',{style:'percent',maximumFractionDigits:1});
@@ -663,6 +671,9 @@ let funnelSection='';
 let funnelStage='received';
 let toastTimer;
 const demoSessionKey='pankration-crm-demo-session-v2';
+const workspaceKey='pankration-crm-workspace-v1';
+const draftKey='pankration-crm-lead-drafts-v1';
+let leadDrafts={};
 const demoAdmin={login:'admin',password:'1234',name:'Администратор',role:'Администратор',club:'Клуб FitnessPlus',initials:'АД'};
 const demoAccounts=new Map([[demoAdmin.login,demoAdmin]]);
 let currentUser=null;
@@ -717,9 +728,9 @@ function updateOverdueBadges() {
     badge.hidden=!lead||!newLeadOverdue(lead,now);
   }
 }
-function leadTable(leads,compact=false) {
+function leadTable(leads,compact=false,sectionLabel='Секция') {
   const date=today();
-  const columns=compact?['Клиент','Секция','Статус']:['Клиент','Секция','Статус','Следующий контакт','Создана'];
+  const columns=compact?['Клиент',sectionLabel,'Статус']:['Клиент',sectionLabel,'Статус','Следующий контакт','Создана'];
   return listTable(columns,leads.map(l=>{
     const basics=[leadLink(l)+'<small class="nowrap">'+e(l.phone)+'</small>',e(l.section),pill(l.status)+(l.status==='new'?' '+overdueBadge(l):'')];
     if(compact) return basics;
@@ -743,18 +754,29 @@ function renderToday() {
     (item.name?leadLink(data.leads.find(lead=>lead.id===item.id)):e(item.phone))+
     '<span class="row-sub">'+e(item.name?item.phone:item.source)+'</span></div>'+
     more('Перезвонить','callback:'+e(item.id))+'</div>').join('');
-  const lessons=trials.map(t=>{
+  const visits=[
+    ...data.trials.filter(t=>t.date<date&&t.outcome==='booked').sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)),
+    ...trials
+  ].map(t=>{
     const l=data.leads.find(item=>item.id===t.lead);
-    return '<div class="mini"><span class="timebox">'+e(t.time)+'</span><div class="mini-content">'+more(l.name,'trial:'+e(t.id))+'<span class="row-sub">'+e(t.section)+' · '+e(t.age)+'</span></div></div>';
+    return '<div class="mini"><span class="timebox">'+e(t.time)+'</span><div class="mini-content">'+leadLink(l)+
+      '<span class="row-sub">'+(t.date<date?e(displayDay(t.date))+' · ':'')+e(t.section)+' · '+e(t.age)+'</span></div>'+
+      more(slotStarted(t.date,t.time)?'Отметить визит':'Открыть запись','trial:'+e(t.id))+'</div>';
   }).join('');
+  const requests=leadsSorted().flatMap(lead=>(lead.voiceRequests||[]).map(request=>({lead,request})))
+    .sort((a,b)=>a.request.at-b.request.at).map(({lead,request})=>
+      '<div class="mini"><div class="mini-content">'+leadLink(lead)+
+      '<span class="row-sub">'+e(voiceRequestLabel[request.kind])+
+      (request.slot?' · '+e(displayDay(request.slot.date)+' в '+request.slot.time):'')+'</span></div>'+
+      (request.kind==='trial'?more('К записи','voice-book:'+e(lead.id)+':'+e(request.id)):
+        more('Открыть заявку','lead:'+e(lead.id)))+'</div>').join('');
   return '<div class="heading"><div><h1>Сегодня</h1><time datetime="'+date+'">'+
     e(longDate.format(new Date(date+'T12:00:00Z')))+'</time></div>'+
     btn('Новая заявка','lead:new','','plus')+'</div>'+
     '<div class="stats" role="group" aria-label="Задачи на сегодня">'+counts.map(([count,label,action])=>
       '<button type="button" class="stat" data-action="'+action+'"><b>'+count+'</b><span>'+label+'</span></button>').join('')+'</div>'+
-    '<div class="dash-grid"><div class="stack side">'+
-    panel('Кому перезвонить','',more('Весь список','nav:calls'),follow||empty('Обратных звонков на сегодня нет.'))+
-    panel('Пробные сегодня','',more('Все пробные','nav:trials'),lessons||empty('На сегодня пробных занятий нет.'))+'</div>'+
+    '<div class="dash-grid">'+
+    panel('Задачи администратора','','',requests+follow+visits||empty('На сегодня задач нет.'))+
     panel('Новые заявки','Заявки, которые ждут первого контакта',more('Все заявки','nav:leads'),leadTable(newLeads.slice(0,6),true))+'</div>'+
     '<p class="demo-note">Данные этого демо хранятся в вашем браузере.</p>';
 }
@@ -767,7 +789,7 @@ function filteredLeads() {
   return leadsSorted().filter(l=>{
     const matches=!norm || [l.name,l.childName,l.section,l.note,...(l.events||[]).filter(event=>event.title==='Комментарий администратора').map(event=>event.detail)]
       .some(text=>text?.toLowerCase().includes(norm)) || (digits.length>0&&phoneDigits(l.phone).includes(digits) && /^[+\d()\s-]+$/.test(norm));
-    return matches && (filter==='all'||(filter==='callback'?isCallback(l,today()):l.status===filter));
+    return matches && (leadFilter==='all'||(leadFilter==='callback'?isCallback(l,today()):l.status===leadFilter));
   });
 }
 function leadTrial(id,outcome) {
@@ -829,12 +851,12 @@ function renderLeads() {
     '<div class="lead-views" role="group" aria-label="Вид заявок">'+[['table','Таблица'],['board','Канбан']].map(([id,label])=>
       '<button type="button" data-action="lead-view:'+id+'" aria-controls="lead-results" aria-pressed="'+(leadView===id)+'">'+label+'</button>').join('')+
     '</div><input id="lead-search" type="search" aria-label="Поиск заявок" placeholder="Имя, телефон или секция" value="'+e(query)+'"><select id="lead-filter" aria-label="Статус заявки">'+
-    options([['all','Все статусы'],['callback','Кому перезвонить'],...Object.entries(statuses)],filter)+'</select>'+
+    options([['all','Все статусы'],['callback','Кому перезвонить'],...Object.entries(statuses)],leadFilter)+'</select>'+
     '<select id="lead-board-jump" aria-label="Перейти к колонке" aria-controls="lead-results"'+(leadView==='board'?'':' hidden')+'>'+
     options([['','К колонке…'],...laneOptions],'')+'</select></div><div id="lead-results">'+leadResults()+'</div></section>';
 }
 function trialResults() {
-  const rows=[...data.trials].sort((a,b)=>b.date.localeCompare(a.date)||a.time.localeCompare(b.time)).filter(t=>filter==='all'||(filter==='today'?t.date===today():t.outcome===filter));
+  const rows=[...data.trials].sort((a,b)=>b.date.localeCompare(a.date)||a.time.localeCompare(b.time)).filter(t=>trialFilter==='all'||(trialFilter==='today'?t.date===today():t.outcome===trialFilter));
   return listTable(['Дата и время','Клиент','Тренировка','Посещение',''],rows.map(t=>{
     const l=data.leads.find(item=>item.id===t.lead);
     return ['<span class="nowrap">'+displayDay(t.date)+' · '+e(t.time)+'</span>',leadLink(l)+'<small>'+e(l.phone)+'</small>',e(t.section)+'<small>'+e(t.age)+' · '+e(t.coach)+'</small>',pill(t.outcome,outcomes),more('Открыть','trial:'+e(t.id))];
@@ -842,7 +864,7 @@ function trialResults() {
 }
 function renderTrials() {
   return heading('Пробные занятия','Запись на тренировку и отметка посещения',btn('Записать на пробное','trial:new','', 'plus'))+
-    '<section class="panel"><div class="toolbar"><select id="trial-filter" aria-label="Фильтр пробных занятий">'+options([['all','Все записи'],['today','Сегодня'],...Object.entries(outcomes)],filter)+'</select></div><div id="trial-results">'+trialResults()+'</div></section>';
+    '<section class="panel"><div class="toolbar"><select id="trial-filter" aria-label="Фильтр пробных занятий">'+options([['all','Все записи'],['today','Сегодня'],...Object.entries(outcomes)],trialFilter)+'</select></div><div id="trial-results">'+trialResults()+'</div></section>';
 }
 function renderSchedule() {
   return heading('Расписание','Еженедельные тренировки, группы и тренеры',btn('Добавить тренировку','session:new','', 'plus'))+
@@ -855,13 +877,16 @@ function renderSchedule() {
         (rows||empty('Тренировок нет.'))+'</div></section>';
     }).join('')+'</div>';
 }
-function calculateFunnel(leads,trials) {
-  const withTrial=new Set(trials.map(trial=>trial.lead));
-  const attendedTrials=new Set(trials.filter(trial=>trial.outcome==='attended').map(trial=>trial.lead));
-  const attended=leads.filter(lead=>lead.status==='attended'||attendedTrials.has(lead.id));
+function calculateFunnel(leads,trials,section='') {
+  const sectionTrials=section?trials.filter(trial=>trial.section===section):trials;
+  const withTrial=new Set(sectionTrials.map(trial=>trial.lead));
+  const attendedTrials=new Set(sectionTrials.filter(trial=>trial.outcome==='attended').map(trial=>trial.lead));
+  const knownTrials=new Set(trials.map(trial=>trial.lead));
+  const useStatus=lead=>!section||(!knownTrials.has(lead.id)&&lead.section===section);
+  const attended=leads.filter(lead=>attendedTrials.has(lead.id)||(lead.status==='attended'&&useStatus(lead)));
   const attendedIds=new Set(attended.map(lead=>lead.id));
-  const booked=leads.filter(lead=>lead.status==='booked'||withTrial.has(lead.id)||attendedIds.has(lead.id));
-  const paid=leads.filter(lead=>lead.status==='paid');
+  const booked=leads.filter(lead=>withTrial.has(lead.id)||attendedIds.has(lead.id)||(lead.status==='booked'&&useStatus(lead)));
+  const paid=leads.filter(lead=>lead.status==='paid'&&(!section||lead.section===section));
   const paidAfterTrial=paid.filter(lead=>attendedIds.has(lead.id));
   return {
     stages:[
@@ -877,12 +902,13 @@ function calculateFunnel(leads,trials) {
 function funnelResults() {
   const date=today();
   const since=funnelPeriod==='all'?'':shift(date,1-Number(funnelPeriod));
+  const sectionLeads=new Set(data.trials.filter(trial=>trial.section===funnelSection).map(trial=>trial.lead));
   const cohort=leadsSorted().filter(lead=>lead.created>=since&&lead.created<=date&&
-    (!funnelSection||lead.section===funnelSection));
+    (!funnelSection||lead.section===funnelSection||sectionLeads.has(lead.id)));
   if(!cohort.length) return '<div class="funnel-glass funnel-card"><h2>За этот период заявок нет</h2>'+
     '<p class="funnel-help">Выберите другой период или секцию.</p></div>';
 
-  const {stages,paid,paidWithoutVisit}=calculateFunnel(cohort,data.trials);
+  const {stages,paid,paidWithoutVisit}=calculateFunnel(cohort,data.trials,funnelSection);
   const stagesHtml=stages.map((stage,index)=>{
     const count=stage.leads.length;
     const previous=index?stages[index-1].leads.length:cohort.length;
@@ -900,18 +926,20 @@ function funnelResults() {
     '<div><dt>Купили абонемент</dt><dd>'+paid+'</dd></div>'+
     '<div><dt>Конверсия из заявки в покупку</dt><dd>'+funnelPercent.format(paid/cohort.length)+'</dd></div>'+
     '<div><dt>Покупки без отметки визита</dt><dd>'+paidWithoutVisit+'</dd></div></dl>'+
-    '<p class="funnel-note">Этапы рассчитаны по текущим статусам и записям о пробных. Период относится к дате создания заявки.</p></section></div>'+
+    '<p class="funnel-note">Период относится к дате создания заявки. При выборе секции в отчёт входят заявки по этому направлению и заявки с пробными в этой секции. Визиты относятся к секции тренировки, покупки — к текущему направлению заявки.</p></section></div>'+
     '<section id="funnel-detail" class="funnel-glass funnel-details" aria-labelledby="funnel-detail-title"><div class="panel-head">'+
     '<div><h2 id="funnel-detail-title" tabindex="-1">'+selected.label+'</h2><p>Заявок на этом этапе: '+selected.leads.length+'</p></div>'+
     more('К этапам','funnel-back')+'</div>'+
-    leadTable(selected.leads)+'</section>';
+    leadTable(selected.leads,false,'Направление заявки')+'</section>';
 }
+const funnelSections=()=>[...new Set([...sectionOptions(),...data.trials.map(trial=>trial.section)])]
+  .sort((a,b)=>a.localeCompare(b,'ru'));
 function renderFunnel() {
   return '<section class="funnel" aria-labelledby="funnel-heading">'+
     '<div class="funnel-heading"><h1 id="funnel-heading">Воронка продаж</h1>'+
     '<div class="funnel-filters"><label for="funnel-period">Период создания заявки<select id="funnel-period">'+
     options(funnelPeriods,funnelPeriod)+'</select></label><label for="funnel-section">Секция<select id="funnel-section">'+
-    options([['','Все секции'],...sectionOptions().map(name=>[name,name])],funnelSection)+'</select></label></div></div>'+
+    options([['','Все секции'],...funnelSections().map(name=>[name,name])],funnelSection)+'</select></label></div></div>'+
     '<div id="funnel-results">'+funnelResults()+'</div></section>';
 }
 const profileTitle='Мой профиль';
@@ -982,17 +1010,51 @@ function render() {
   if(board&&boardScroll!==undefined) board.scrollLeft=boardScroll;
   if(!storageOk) $('#main').insertAdjacentHTML('afterbegin','<div class="notice" role="status">Браузер заблокировал локальное хранилище. Изменения действуют до закрытия страницы.</div>');
 }
+function storeWorkspace() {
+  try {
+    sessionStorage.setItem(workspaceKey,JSON.stringify({page,leadView,leadFilter,trialFilter,query,funnelPeriod,funnelSection,funnelStage}));
+  } catch { }
+}
+function restoreWorkspace() {
+  if(!currentUser) return;
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(workspaceKey));
+    if(saved&&Object.hasOwn(views,saved.page)) {
+      page=saved.page;
+      leadView=saved.leadView==='board'?'board':'table';
+      if(['all','callback',...Object.keys(statuses)].includes(saved.leadFilter)) leadFilter=saved.leadFilter;
+      if(['all','today',...Object.keys(outcomes)].includes(saved.trialFilter)) trialFilter=saved.trialFilter;
+      if(typeof saved.query==='string') query=saved.query;
+      if(funnelPeriods.some(([id])=>id===saved.funnelPeriod)) funnelPeriod=saved.funnelPeriod;
+      if(funnelSections().includes(saved.funnelSection)) funnelSection=saved.funnelSection;
+      if(['received','booked','attended','paid'].includes(saved.funnelStage)) funnelStage=saved.funnelStage;
+    }
+    const drafts=JSON.parse(sessionStorage.getItem(draftKey));
+    if(drafts&&typeof drafts==='object'&&!Array.isArray(drafts)) leadDrafts=drafts;
+  } catch { }
+}
+function storeLeadDraft(id,draft) {
+  if(Object.keys(draft).length) leadDrafts[id]=draft;
+  else delete leadDrafts[id];
+  try { sessionStorage.setItem(draftKey,JSON.stringify(leadDrafts)); } catch { }
+}
 function setDemoSession(user) {
   resetChatInbox();
   currentUser=user;
   try {
     if(user) sessionStorage.setItem(demoSessionKey,user.login);
-    else sessionStorage.removeItem(demoSessionKey);
+    else {
+      sessionStorage.removeItem(demoSessionKey);
+      sessionStorage.removeItem(workspaceKey);
+      sessionStorage.removeItem(draftKey);
+    }
   } catch { }
   page='today';
   leadView='table';
-  filter='all';
+  leadFilter='all';
+  trialFilter='all';
   query='';
+  leadDrafts={};
   funnelPeriod='30';
   funnelSection='';
   funnelStage='received';
@@ -1022,6 +1084,8 @@ function save(message,focusLead) {
   toast(message);
 }
 function show(title,body,handler,dialogClass='') {
+  delete modal.dataset.leadId;
+  delete modal.dataset.returnLead;
   modal.className=dialogClass;
   modal.innerHTML='<header><h2 id="dialog-title">'+e(title)+'</h2><button type="button" class="close" data-action="close" aria-label="Закрыть">'+icon('close')+'</button></header>'+
     '<form class="dialog-body"><div class="notice" id="form-error" role="alert" hidden></div>'+body+'</form>';
@@ -1073,7 +1137,9 @@ function setLeadStage(lead,status) {
 }
 function leadEvents(lead) {
   const events=[{title:'Заявка создана',at:lead.createdAt,date:lead.created}];
-  if(lead.note) events.push({title:'Ранее сохранённый комментарий',detail:lead.note});
+  const handoffNotes=new Set((lead.events||[]).filter(event=>event.title==='Голосовой помощник передал звонок').map(event=>event.detail));
+  const legacyNotes=lead.note?.split('\n').filter(line=>!handoffNotes.has(line)).join('\n').trim();
+  if(legacyNotes) events.push({title:'Ранее сохранённый комментарий',detail:legacyNotes});
   events.push(...(lead.events||[]));
   return events.reverse().map(event=>{
     const time=Number.isFinite(event.at)
@@ -1083,6 +1149,32 @@ function leadEvents(lead) {
   }).join('');
 }
 const trialSummary=trial=>displayDay(trial.date)+' в '+trial.time+', '+trial.section+', '+trial.age+'. Тренер: '+trial.coach+'.';
+const voiceRequestLabel={trial:'Подтвердить пробное',address:'Уточнить адрес',price:'Уточнить стоимость',staff:'Связаться с абонентом'};
+function leadVoiceRequests(lead) {
+  return (lead.voiceRequests||[]).map(request=>
+    '<section class="lead-trial"><h3>'+e(voiceRequestLabel[request.kind])+'</h3>'+
+    '<p class="row-sub">'+e(request.summary)+'</p>'+
+    (request.kind==='trial'?btn(request.slot?'Подтвердить предложенный слот':'Подобрать тренировку',
+      'voice-book:'+e(lead.id)+':'+e(request.id),'soft')+' ':'')+
+    more('Отметить обработанным','voice-done:'+e(lead.id)+':'+e(request.id))+'</section>').join('');
+}
+function finishVoiceRequests(lead,requests,detail) {
+  if(!requests.length) return;
+  const ids=new Set(requests.map(request=>request.id));
+  lead.voiceRequests=lead.voiceRequests.filter(request=>!ids.has(request.id));
+  requests.forEach(request=>addLeadEvent(lead,'Запрос от бота обработан',detail||voiceRequestLabel[request.kind]));
+}
+function markVoiceRequest(leadId,requestId) {
+  return updateLeadData(()=>{
+    refreshLeadData();
+    const lead=data.leads.find(item=>item.id===leadId);
+    const request=lead?.voiceRequests?.find(item=>item.id===requestId);
+    if(!request){toast('Этот запрос уже обработан.');return;}
+    finishVoiceRequests(lead,[request]);
+    save('Запрос отмечен обработанным');
+    leadDialog(leadId);
+  });
+}
 const reminderFor=trial=>JSON.stringify([trial.id,trial.date,trial.time,trial.section,trial.age,trial.coach]);
 const reminderRecorded=(lead,trial)=>lead.events?.some(event=>event.reminder===reminderFor(trial));
 function leadTrialPanel(lead,trial) {
@@ -1149,13 +1241,13 @@ function moveLead(id,status) {
     const lead=data.leads.find(item=>item.id===id);
     if(!lead||lead.status===status) return;
     if(status==='booked'){
-      trialDialog(leadTrial(id,'booked')?.id||'new',id,status);
+      trialDialog(leadTrial(id,'booked')?.id||'new',{leadId:id,intent:status});
       return;
     }
     if(status==='attended'){
       const booked=leadTrial(id,'booked');
       if(booked){
-        trialDialog(booked.id,id,status);
+        trialDialog(booked.id,{leadId:id,intent:status});
         return;
       }
       if(!leadTrial(id,'attended')){
@@ -1170,6 +1262,7 @@ function moveLead(id,status) {
 function leadDialog(id) {
   refreshLeadData();
   const existing=data.leads.find(l=>l.id===id);
+  let initialFields={};
   const lead=existing||{name:'',phone:'',section:'',follow:'',note:'',status:'new'};
   const trial=existing&&(leadTrial(id,'booked')||leadTrial(id));
   const phone=field('Телефон',input('phone',lead.phone,'tel','required maxlength="25" autocomplete="tel" placeholder="+7 (___) ___-__-__"'+(existing?'':' autofocus')),true);
@@ -1188,12 +1281,15 @@ function leadDialog(id) {
       field('Источник заявки',select('source',sourceOptions,lead.source??''),true)+
       field('Статус',select('status',Object.entries(statuses),lead.status))+
       field('Следующий контакт',input('follow',lead.follow,'date'))+'</div>'+history+'</section><div>'+
-      leadTrialPanel(lead,trial)+'<section><h3>Лента событий</h3><ol class="lead-events" id="lead-events" aria-label="События заявки">'+leadEvents(lead)+'</ol>'+
-      '<div class="fields">'+field('Комментарий в ленту','<textarea name="comment" maxlength="1600" rows="3"></textarea>',true)+'</div></section></div></div>'
+      leadVoiceRequests(lead)+leadTrialPanel(lead,trial)+'<section><h3>Лента событий</h3><ol class="lead-events" id="lead-events" aria-label="События заявки">'+leadEvents(lead)+'</ol>'+
+      '<div class="fields">'+field('Комментарий в ленту','<textarea name="comment" maxlength="1600" rows="3"></textarea>',true)+'</div>'+
+      '<div id="lead-draft" class="lead-draft" hidden><span class="row-sub" role="status">Черновик сохранён в этой вкладке.</span> '+
+      '<button class="text-btn" type="button" id="discard-lead-draft">Сбросить черновик</button></div></section></div></div>'
     :'<div class="fields">'+phone+duplicateStatus+name+section+'</div>'+history;
   show(existing?'Карточка заявки':'Новая заявка',
     profile+actions(existing?'Сохранить':'Создать заявку'),
     values=>{
+      const submitted={...values};
       values.name=values.name.trim();
       values.phone=values.phone.trim();
       if(!values.name) return 'Введите имя клиента.';
@@ -1215,7 +1311,7 @@ function leadDialog(id) {
         if(existing) {
           const current=data.leads.find(item=>item.id===id);
           if(!current) return 'Заявка изменилась в другой вкладке. Откройте её заново.';
-          if(duplicate&&phoneDigits(current.phone)!==phoneDigits(values.phone)) return 'Этот номер уже указан в другой заявке.';
+          if(duplicate&&submitted.phone!==initialFields.phone&&phoneDigits(current.phone)!==phoneDigits(values.phone)) return 'Этот номер уже указан в другой заявке.';
           const {status,comment,...fields}=values;
           const nextStatus=status===existing.status?current.status:status;
           if(nextStatus==='booked'&&current.status!=='booked'&&!leadTrial(id,'booked')) {
@@ -1224,13 +1320,15 @@ function leadDialog(id) {
           if(nextStatus==='attended'&&current.status!=='attended'&&!leadTrial(id,'attended')) {
             return 'Откройте запись на тренировку и отметьте посещение.';
           }
-          Object.assign(current,fields);
-          if(fields.trainee!=='child'){
+          const edits=Object.fromEntries(Object.entries(fields).filter(([name])=>submitted[name]!==initialFields[name]));
+          Object.assign(current,edits);
+          if(Object.hasOwn(edits,'trainee')&&edits.trainee!=='child'){
             delete current.childName;
             delete current.childAge;
           }
           setLeadStage(current,nextStatus);
           if(comment.trim()) addLeadEvent(current,'Комментарий администратора',comment.trim());
+          storeLeadDraft(id,{});
         } else {
           const createdAt=Date.now();
           data.leads.unshift({id:uid(),created:today(createdAt),createdAt,status:'new',follow:'',note:'',...values});
@@ -1240,6 +1338,14 @@ function leadDialog(id) {
       return updateLeadData(commit);
     },existing?'lead-profile':'');
   if(existing){
+    modal.dataset.leadId=id;
+    const form=modal.querySelector('form');
+    const fields=[...form.elements].filter(control=>control.name&&!control.readOnly);
+    initialFields=Object.fromEntries(fields.map(control=>[control.name,control.value]));
+    const saved=leadDrafts[id]||{};
+    for(const control of fields){
+      if(Object.hasOwn(saved,control.name)&&typeof saved[control.name]==='string') control.value=saved[control.name];
+    }
     const trainee=modal.querySelector('[name=trainee]');
     const child=$('#lead-child');
     const showChild=()=>{
@@ -1253,6 +1359,20 @@ function leadDialog(id) {
     };
     trainee.addEventListener('change',showChild);
     showChild();
+    const notice=$('#lead-draft');
+    const remember=()=>{
+      const dirty=Object.fromEntries(fields.filter(control=>control.value!==initialFields[control.name])
+        .map(control=>[control.name,control.value]));
+      storeLeadDraft(id,dirty);
+      notice.hidden=!Object.keys(dirty).length;
+    };
+    remember();
+    form.addEventListener('input',remember);
+    form.addEventListener('change',remember);
+    $('#discard-lead-draft').addEventListener('click',()=>{
+      storeLeadDraft(id,{});
+      leadDialog(id);
+    });
     bindLeadReminder(id,trial);
   }
   const updateHistory=()=>{
@@ -1271,29 +1391,61 @@ function leadDialog(id) {
   modal.querySelector('[name=phone]').addEventListener('input',updateHistory);
   updateHistory();
 }
-function trialDialog(id,prefill,intent) {
+const sessionSignature=session=>JSON.stringify([session.id,session.day,session.time,session.section,session.age,session.coach]);
+function availableProposal(request,now=Date.now()) {
+  const slot=request?.slot;
+  if(!slot||slotStarted(slot.date,slot.time,now)) return null;
+  const session=data.sessions.find(item=>item.id===slot.id);
+  return session&&sessionSignature(session)===sessionSignature(slot)?slot:null;
+}
+const differentSection=(lead,section)=>Boolean(lead&&lead.section!==section);
+function trialDialog(id,{leadId,intent,requestId,returnLead}={}) {
   refreshLeadData();
   const trial=data.trials.find(t=>t.id===id);
-  const defaultLead=prefill||trial?.lead||'';
+  const defaultLead=leadId||trial?.lead||'';
+  const request=data.leads.find(lead=>lead.id===defaultLead)?.voiceRequests?.find(item=>item.id===requestId);
+  if(requestId&&!request){toast('Этот запрос уже обработан.');return;}
+  const proposal=availableProposal(request);
+  const initialDate=proposal?.date||trial?.date||today();
+  const fixedOutcome=intent||(request?'booked':'');
+  const shownSlots=new Map();
   const clientOptions=[['','Выберите заявку'],...leadsSorted().map(l=>[l.id,l.name+' · '+l.section+' · '+l.phone])];
   if(!data.leads.length){show('Запись на пробное',empty('Сначала добавьте заявку клиента.')+'<div class="dialog-actions">'+btn('Новая заявка','lead:new')+'</div>',()=>{});return;}
-  show(intent==='attended'?'Отметить посещение':trial?'Пробное занятие':'Запись на пробное',
-    '<div class="fields">'+field('Заявка',select('lead',clientOptions,defaultLead,'required'+(trial||intent?' disabled':'')),true)+
-    field('Дата пробного',input('date',trial?.date||today(),'date','required'))+
-    field('Посещение',select('outcome',Object.entries(outcomes),intent||trial?.outcome||'booked',intent?'disabled':''))+
-    field('Тренировка по расписанию',select('session',[],'','required'),true)+'</div>'+
-    actions(intent==='attended'?'Подтвердить посещение':trial?'Сохранить':'Записать'),
+  const requestNotice=request?'<p class="row-sub">'+e(proposal
+    ?'Бот предложил '+trialSummary(proposal)+(trial?' После сохранения текущая запись изменится.':'')
+    :request.slot?'Предложенный слот уже прошёл или изменился. Выберите актуальную тренировку.':request.summary)+'</p>':'';
+  show(request?'Подтверждение пробного':intent==='attended'?'Отметить посещение':trial?'Пробное занятие':'Запись на пробное',
+    requestNotice+'<div class="fields">'+field('Заявка',select('lead',clientOptions,defaultLead,'required'+(defaultLead?' disabled':'')),true)+
+    field('Дата пробного',input('date',initialDate,'date','required'))+
+    field('Посещение',select('outcome',Object.entries(outcomes),fixedOutcome||trial?.outcome||'booked',fixedOutcome?'disabled':''))+
+    '<label class="trial-check wide" id="other-sections-label" hidden><input type="checkbox" name="otherSections"> Показать другие секции</label>'+
+    field('Тренировка по расписанию',select('session',[],'','required'),true)+
+    '<label class="trial-check wide" id="section-change-label" hidden><input type="checkbox" name="changeSection"> <span></span></label></div>'+
+    actions(request?'Подтвердить запись':intent==='attended'?'Подтвердить посещение':trial?'Сохранить':'Записать'),
     values=>updateLeadData(()=>{
       refreshLeadData();
       const current=data.trials.find(t=>t.id===id);
-      if(trial&&!current) return 'Запись изменилась в другой вкладке. Откройте её заново.';
-      const lead=data.leads.find(l=>l.id===(current?.lead||(intent?prefill:values.lead)));
-      const outcome=intent||values.outcome;
+      if(trial&&(!current||reminderFor(current)!==reminderFor(trial)||current.outcome!==trial.outcome)){
+        return 'Запись изменилась в другой вкладке. Откройте её заново.';
+      }
+      const lead=data.leads.find(l=>l.id===(current?.lead||defaultLead||values.lead));
+      const outcome=fixedOutcome||values.outcome;
       const session=data.sessions.find(s=>s.id===values.session);
       const original=current&&values.session==='original'&&values.date===current.date;
-      if(!lead||(!original&&(!session||session.day!==weekDay(values.date)))) return 'Выберите заявку, дату и тренировку из расписания.';
-      if(outcome==='booked'&&data.trials.some(t=>t.id!==id&&t.lead===lead.id&&t.outcome==='booked')) return 'У клиента уже есть запланированная запись. Откройте её в разделе пробных занятий.';
+      if(!lead||!Object.hasOwn(outcomes,outcome)) return 'Выберите заявку и результат посещения.';
+      if(requestId&&!lead.voiceRequests?.some(item=>item.id===requestId)) return 'Запрос изменился. Откройте карточку заново.';
+      if(!original&&(!session||session.day!==weekDay(values.date)||shownSlots.get(session.id)!==sessionSignature(session))){
+        return 'Тренировка изменилась или недоступна. Откройте запись заново и выберите актуальный слот.';
+      }
       const schedule=original?{section:current.section,age:current.age,coach:current.coach,time:current.time,session:current.session}:{section:session.section,age:session.age,coach:session.coach,time:session.time,session:session.id};
+      if(outcome==='booked'&&slotStarted(values.date,schedule.time)) return 'Тренировка уже началась. Выберите будущий слот или отметьте фактическое посещение.';
+      if(!original&&outcome==='booked'&&sessionFitsAge(schedule,lead.childAge||request?.age)===false) return 'Возраст участника не подходит для этой группы.';
+      if(outcome==='booked'&&data.trials.some(t=>t.id!==id&&t.lead===lead.id&&t.outcome==='booked')) return 'У клиента уже есть запланированная запись. Откройте её в разделе пробных занятий.';
+      if(!original&&differentSection(lead,schedule.section)){
+        if(values.changeSection!=='on') return 'Подтвердите смену направления заявки.';
+        addLeadEvent(lead,'Направление изменено при записи',lead.section+' → '+schedule.section);
+        lead.section=schedule.section;
+      }
       const next={lead:lead.id,date:values.date,outcome,...schedule};
       const timeChanged=current&&['date','time','section','age','coach'].some(field=>current[field]!==next[field]);
       if(!current) addLeadEvent(lead,'Добавлена пробная тренировка',trialSummary(next));
@@ -1305,6 +1457,7 @@ function trialDialog(id,prefill,intent) {
       }
       if(current) Object.assign(current,next);
       else data.trials.unshift({id:uid(),...next});
+      if(outcome==='booked') finishVoiceRequests(lead,(lead.voiceRequests||[]).filter(item=>item.kind==='trial'),trialSummary(next));
       if(intent) setLeadStage(lead,intent);
       else if(!['paid','rejected'].includes(lead.status)){
         const visits=data.trials.filter(t=>t.lead===lead.id);
@@ -1313,18 +1466,47 @@ function trialDialog(id,prefill,intent) {
         else if(['attended','booked'].includes(lead.status)) setLeadStage(lead,'contacted');
       }
       save(intent==='attended'?'Посещение отмечено':trial?'Запись обновлена':'Клиент записан на пробное',intent?lead.id:undefined);
+      if(returnLead) leadDialog(returnLead);
     }));
+  if(returnLead) modal.dataset.returnLead=returnLead;
   const dateField=modal.querySelector('[name=date]');
+  const leadField=modal.querySelector('[name=lead]');
+  const outcomeField=modal.querySelector('[name=outcome]');
   const sessionField=modal.querySelector('[name=session]');
+  const otherSections=modal.querySelector('[name=otherSections]');
+  const changeSection=modal.querySelector('[name=changeSection]');
+  const selectedLead=()=>data.leads.find(lead=>lead.id===leadField.value);
+  const confirmSection=()=>{
+    const section=data.sessions.find(item=>item.id===sessionField.value)?.section;
+    const different=Boolean(section&&differentSection(selectedLead(),section));
+    changeSection.closest('label').hidden=!different;
+    changeSection.required=different;
+    changeSection.checked=false;
+    changeSection.nextElementSibling.textContent=different?'Изменить направление заявки на «'+section+'»':'';
+  };
+  otherSections.checked=Boolean(proposal&&differentSection(selectedLead(),proposal.section));
   const refresh=()=>{
     const date=dateField.value;
-    const items=data.sessions.filter(s=>s.day===weekDay(date)).sort((a,b)=>a.time.localeCompare(b.time));
-    const choices=[['',items.length?'Выберите тренировку':'На этот день тренировок нет']];
-    if(trial&&trial.date===date) choices.push(['original',trial.time+' · '+trial.section+' · '+trial.age+' (текущая запись)']);
+    const lead=selectedLead();
+    const previous=sessionField.value;
+    const sessions=data.sessions.filter(s=>s.day===weekDay(date)&&(outcomeField.value!=='booked'||
+      (!slotStarted(date,s.time)&&sessionFitsAge(s,lead?.childAge||request?.age)!==false)));
+    const hasDirection=Boolean(lead&&lead.section!=='Не уточнена');
+    otherSections.closest('label').hidden=!hasDirection;
+    const items=sessions.filter(s=>!hasDirection||otherSections.checked||s.section===lead.section).sort((a,b)=>a.time.localeCompare(b.time));
+    shownSlots.clear();
+    items.forEach(item=>shownSlots.set(item.id,sessionSignature(item)));
+    const sameDate=trial&&trial.date===date;
+    const choices=[['',items.length||sameDate?'Выберите тренировку':'Нет подходящих тренировок на эту дату']];
+    if(sameDate) choices.push(['original',trial.time+' · '+trial.section+' · '+trial.age+' (текущая запись)']);
     choices.push(...items.map(s=>[s.id,s.time+' · '+s.section+' · '+s.age+' · '+s.coach]));
-    sessionField.innerHTML=options(choices,trial&&trial.date===date?'original':'');
+    const selected=choices.some(([value])=>value===previous)&&previous?previous:
+      (proposal?.date===date&&shownSlots.has(proposal.id)?proposal.id:sameDate?'original':'');
+    sessionField.innerHTML=options(choices,selected);
+    confirmSection();
   };
-  dateField.addEventListener('change',refresh);
+  [dateField,leadField,outcomeField,otherSections].forEach(field=>field.addEventListener('change',refresh));
+  sessionField.addEventListener('change',confirmSection);
   refresh();
 }
 function sessionDialog(id) {
@@ -1337,13 +1519,16 @@ function sessionDialog(id) {
     field('Возрастная группа',input('age',initial.age,'text','required maxlength="45" placeholder="Например, 8–12 лет"'))+
     field('Тренер',input('coach',initial.coach,'text','required maxlength="100"'))+'</div>'+
     actions(session?'Сохранить':'Добавить'),
-    values=>{
+    values=>updateLeadData(()=>{
+      refreshLeadData();
+      const current=data.sessions.find(item=>item.id===id);
+      if(session&&!current) return 'Тренировка изменилась в другой вкладке. Откройте её заново.';
       const next={day:Number(values.day),time:values.time,section:values.section.trim(),age:values.age.trim(),coach:values.coach.trim()};
       if(!next.section||!next.age||!next.coach) return 'Укажите секцию, возрастную группу и тренера.';
-      if(session) Object.assign(session,next);
+      if(current) Object.assign(current,next);
       else data.sessions.push({id:uid(),...next});
       save(session?'Расписание обновлено':'Тренировка добавлена');
-    });
+    }));
 }
 const loginForm=$('#login-form');
 const loginError=$('#login-error');
@@ -1373,6 +1558,15 @@ modal.addEventListener('close',()=>{
   stopBotVoice();
   window.speechSynthesis?.cancel();
 });
+function cancelDialog() {
+  const returnLead=modal.dataset.returnLead;
+  if(returnLead) leadDialog(returnLead);
+  else modal.close();
+}
+modal.addEventListener('cancel',event=>{
+  event.preventDefault();
+  cancelDialog();
+});
 document.addEventListener('click',event=>{
   const button=event.target.closest('button[data-action]');
   if(!button) return;
@@ -1386,8 +1580,9 @@ document.addEventListener('click',event=>{
     const showSection=()=>{
       if(!currentUser) return;
       page=id;
-      filter=viewFilter||'all';
-      query='';
+      if(page==='leads'&&viewFilter){leadFilter=viewFilter;query='';}
+      if(page==='trials'&&viewFilter) trialFilter=viewFilter;
+      storeWorkspace();
       render();
       window.scrollTo(0,0);
       const focusTarget=button.closest('#nav')?$('#nav [aria-current=page]'):$('#main');
@@ -1403,27 +1598,32 @@ document.addEventListener('click',event=>{
   if(action==='lead') leadDialog(id);
   if(action==='lead-view'&&leadView!==id){
     leadView=id;
+    storeWorkspace();
     document.querySelectorAll('.lead-views button').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));
     $('#lead-board-jump').hidden=leadView!=='board';
     $('#lead-results').innerHTML=leadResults();
-    jumpToLeadLane(filter);
+    jumpToLeadLane(leadFilter);
   }
-  if(action==='trial') trialDialog(id);
-  if(action==='book') trialDialog('new',id);
+  if(action==='trial') trialDialog(id,{returnLead:modal.open?modal.dataset.leadId:undefined});
+  if(action==='book') trialDialog('new',{leadId:id,returnLead:modal.dataset.leadId});
+  if(action==='voice-book') trialDialog(leadTrial(id,'booked')?.id||'new',{leadId:id,requestId:viewFilter,returnLead:modal.dataset.leadId});
+  if(action==='voice-done') markVoiceRequest(id,viewFilter);
   if(action==='session') sessionDialog(id);
   if(action==='funnel-stage'){
     funnelStage=id;
+    storeWorkspace();
     $('#funnel-results').innerHTML=funnelResults();
     $('#funnel-detail-title').focus();
   }
   if(action==='funnel-back') $('.funnel-stage[aria-pressed=true]').focus();
-  if(action==='close') modal.close();
+  if(action==='close') cancelDialog();
 });
 document.addEventListener('input',event=>{
   if(event.target.id==='lead-search'){
     query=event.target.value;
+    storeWorkspace();
     $('#lead-results').innerHTML=leadResults();
-    jumpToLeadLane(filter);
+    jumpToLeadLane(leadFilter);
   }
 });
 document.addEventListener('change',event=>{
@@ -1438,17 +1638,20 @@ document.addEventListener('change',event=>{
     if(status) moveLead(event.target.closest('[data-lead-card]').dataset.leadCard,status);
   }
   if(event.target.id==='lead-filter'){
-    filter=event.target.value;
+    leadFilter=event.target.value;
+    storeWorkspace();
     $('#lead-results').innerHTML=leadResults();
-    jumpToLeadLane(filter);
+    jumpToLeadLane(leadFilter);
   }
   if(event.target.id==='trial-filter'){
-    filter=event.target.value;
+    trialFilter=event.target.value;
+    storeWorkspace();
     $('#trial-results').innerHTML=trialResults();
   }
   if(event.target.id==='funnel-period'||event.target.id==='funnel-section'){
     funnelPeriod=$('#funnel-period').value;
     funnelSection=$('#funnel-section').value;
+    storeWorkspace();
     $('#funnel-results').innerHTML=funnelResults();
   }
 });
@@ -1497,6 +1700,7 @@ motionPreference?.addEventListener('change',()=>{
   updateBrandVideo($('.login-artwork'), !currentUser);
   updateBrandVideo($('.workspace-backdrop'), Boolean(currentUser));
 });
+restoreWorkspace();
 render();
 
 </script>

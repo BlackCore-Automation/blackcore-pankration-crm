@@ -53,7 +53,8 @@ function incomingDialog(){
     values=>{
       const phone=values.phone.trim();
       if(!/^[+\d()\s-]+$/.test(phone)||phoneDigits(phone).length<10||phoneDigits(phone).length>15) return 'Введите телефон с кодом страны или города.';
-      if(values.event==='missed'){
+      if(values.event==='missed') return updateLeadData(()=>{
+        refreshLeadData();
         if(optedOut(phone)){
           recordCall(phone,'Входящий','Пропущен · абонент отказался от перезвонов');
           return save('Вызов записан в журнал');
@@ -61,7 +62,8 @@ function incomingDialog(){
         queueNumber(phone,today());
         recordCall(phone,'Входящий','Пропущен · в очереди');
         save('Номер добавлен в «Перезвонить»');
-      }else startCall(phone,'Входящий');
+      });
+      startCall(phone,'Входящий');
     });
 }
 function startCall(phone,direction){
@@ -76,20 +78,24 @@ function callerIntent(reply){
   const words=reply.toLowerCase().replace(/ё/g,'е').match(/[а-я0-9]+/g)?.join(' ')||'';
   const afterGreeting=words.replace(/^(?:(?:здравствуйте|здравствуй|здрасьте|привет|добрый день|доброе утро|добрый вечер|алло|слушаю вас) +)+/,'');
   if(/не (?:пере)?звоните|больше не (?:звонить|беспокоить)|уберите (?:мой )?номер/.test(words)) return 'optout';
+  const asksConsent=call.choices.includes('handoff');
+  if(asksConsent&&refusesHandoff(words)) return call.addressQuestion?'resume':'refuseHandoff';
+  if(call.addressQuestion&&/^(?:нет|продолжим|продолжайте|давайте продолжим)(?: |$)/.test(afterGreeting)) return 'resume';
   const accepts=/(?:^| )(?:без проблем|не против|почему бы и нет|вполне|договорились|устраивает|подойдет|согласен|согласна)(?: |$)/.test(words);
   const wantsBot=/без (?:администратора|оператора)|(?:лучше|давайте) с вами|вы (?:можете|сможете) (?:сами )?(?:помочь|подсказать)/.test(words);
-  if(call.choices.includes('handoff') && wantsBot) return 'resume';
+  if(asksConsent && wantsBot) return 'resume';
   if(call.choices.includes('confirmLater') && /не завтра|завтра не|сегодня лучше/.test(words)) return;
   if(call.choices.includes('talk') && /за рулем|на совещании|не сейчас|занята|руки заняты/.test(words)) return 'later';
   if(call.choices.includes('talk') && /говорите|слушаю вас|я на связи|есть минутка/.test(words) && !/не говорите|не слушаю/.test(words)) return 'talk';
   const asksAboutDirections=/(?:^| )(?:какие|каких|каким|какой|перечислите|список)(?: [а-я0-9]+){0,6} (?:тренировк|секци|направлени|заняти|групп|виды спорта)/.test(words)||
     /(?:что (?:у вас )?есть из (?:тренировок|секций|занятий)|чем (?:у вас )?можно заниматься|что (?:у вас )?можно (?:попробовать|выбрать))/.test(words)||
     (call.trialQuestion===0 && /^(?:а )?какие (?:у вас )?(?:есть|варианты)(?: у вас есть)?$/.test(words));
+  if(call.stage<=2&&/(?:^| )(?:адрес|адресу|где (?:вы |клуб )?находитесь|где (?:находится )?(?:клуб|зал|тренировки)|как (?:добраться|доехать|дойти))(?: |$)/.test(words)) return 'address';
   if(call.stage<4 && asksAboutDirections && !/цен[ауы]|стоимост|сколько стоит|почем|прайс/.test(words)) return 'catalog';
   if(call.stage<=1 && /почем|во сколько обойдется|сколько (?:будет|стоят)|абонемент.*стоит|тариф/.test(words)) return 'price';
   if(call.stage<=1 && /попробовать|первое посещение|привести (?:сына|дочь|ребенка)|расписани/.test(words)) return 'trial';
-  if(call.choices.includes('handoff') && /пусть (?:мне )?(?:позвон|свяж)|передавайте|жду звонка/.test(words) && !/не передавайте|не жду/.test(words)) return 'handoff';
-  if(call.choices.includes('handoff')){
+  if(asksConsent && /пусть (?:мне )?(?:позвон|свяж)|передавайте|жду звонка/.test(words) && !/не жду/.test(words)) return 'handoff';
+  if(asksConsent){
     const dialogueVerb='(?:поговор|разговар|обща|пообща|продолж|обсу[дж])[а-я]*';
     const withBot='(?:с вами|с тобой|с ботом)';
     const interveningWords='(?: [а-я0-9]+){0,4} ';
@@ -118,12 +124,23 @@ function callerIntent(reply){
   if(/^(нет|не согласен|не подходит)( |$)/.test(afterGreeting)&&call.stage!==2){
     if(call.stage===3&&call.trial&&trialFields(reply).section) return;
     if(call.choices.includes('talk')) return 'later';
-    if(call.choices.includes('finish')) return 'finish';
+    if(call.choices.includes('finish')) return asksConsent?'refuseHandoff':'finish';
   }
   if(/^(да|ага|угу|конечно|хорошо|удобно|подходит|согласен|согласна|передайте|давайте)( |$)/.test(afterGreeting)||
      /(?:^| )(?:да удобно|да конечно|можете передать|меня устраивает)(?: |$)/.test(words)){
     return ['talk','confirmLater','handoff'].find(answer=>call.choices.includes(answer));
   }
+}
+function refusesHandoff(words) {
+  const share=/^(?:переда|сообщ|отправ|разглаш|делит|оставля)/;
+  const tokens=words.split(' ');
+  return tokens.some((word,index)=>{
+    if(word!=='не') return false;
+    const tail=tokens.slice(index+1);
+    if(share.test(tail[0])) return true;
+    const refuses=/^(?:хочу|соглас[ео]?н|согласна|надо|нужно|стоит|разрешаю|даю)$/;
+    return refuses.test(tail[0])&&tail.slice(1,8).some(token=>share.test(token));
+  })||/(?:^| )без моего согласия(?: |$)|(?:^| )не даю согласи[ея](?: |$)|отказываюсь от передачи/.test(words);
 }
 function asksToRepeat(reply){
   const words=reply.toLowerCase().replace(/ё/g,'е').match(/[а-яa-z0-9]+/g)||[];
@@ -165,27 +182,29 @@ function openStage(phrases,answers){
   const transcript=call.lines.map(x=>'<li>'+e(x)+'</li>').join('');
   call.choices=answers.map(([answer])=>answer);
   call.trialQuestion=null;
+  const address=call.addressQuestion&&call.choices.includes('handoff');
   const noAnswer=call.choices.includes('noanswer')?more('Абонент не ответил','noanswer'):'';
   show(call.direction+' звонок · '+callStages[call.stage],
     '<p class="row-sub">'+e(call.phone)+' · Шаг '+(call.stage+1)+' из 5</p>'+
     (transcript?'<details><summary>Предыдущие реплики</summary><ol>'+transcript+'</ol></details>':'')+
+    (address?'<p class="row-sub">Подтверждённого адреса пока нет. Можно продолжить без передачи номера.</p>':'')+
     '<p class="call-phrase">'+e(phrase)+'</p>'+
     more('Повторить реплику','speak')+'<span id="playback-status" class="row-sub" role="status"></span>'+
     callerInput(Boolean(answers.length))+
-    actions(answers.length?'Передать ответ':'Завершить звонок',noAnswer),
+    actions(answers.length?'Передать ответ':'Завершить звонок',address?more('Продолжить разговор','resume-call'):noAnswer),
     values=>{
       const reply=values.reply.trim();
-      if(asksToRepeat(reply)) return repeatCurrentPhrase();
+      const answer=answers.length?callerIntent(reply):undefined;
+      if(!['optout','refuseHandoff','resume'].includes(answer)&&asksToRepeat(reply)) return repeatCurrentPhrase();
       if(!answers.length){
         call.lines.push('Бот: '+phrase);
         return advanceCall({});
       }
-      const correction=call.stage===3&&call.trial?trialFields(reply):{};
+      const correction=call.stage===3&&call.trial&&!call.addressQuestion?trialFields(reply):{};
       const isCorrection=Object.keys(correction).length>0;
-      const answer=callerIntent(reply);
       if(!answer&&!isCorrection) return call.stage===0?'Удобно говорить сейчас или лучше перезвонить?':(call.stage===1?'Что вас интересует — занятие, цена или разговор с администратором?':call.choices.includes('confirmLater')?'Подойдёт звонок завтра?':'Передать ваш запрос администратору или продолжим разговор?');
       appendReply(phrase,reply);
-      if(isCorrection&&!['optout','finish','staff','later','resume'].includes(answer)){
+      if(isCorrection&&!['optout','refuseHandoff','finish','staff','later','resume'].includes(answer)){
         Object.assign(call.trial,correction);
         return nextTrialQuestion();
       }
@@ -284,7 +303,7 @@ function askTrial(index,customPhrase){
       if(asksToRepeat(reply)) return repeatCurrentPhrase();
       if(!reply) return 'Ответьте на вопрос, чтобы продолжить.';
       const answer=callerIntent(reply);
-      if(['catalog','staff','optout','later','finish'].includes(answer)){
+      if(['catalog','address','staff','optout','later','finish'].includes(answer)){
         appendReply(phrase,reply);
         if(answer==='staff') return handleCallAction('trialstaff');
         return advanceCall({answer});
@@ -403,53 +422,72 @@ function matchesRequestedTime(time,boundary){
   if(boundary.kind==='до') return time<boundary.time;
   return time===boundary.time;
 }
+function storeCallHandoff(finished) {
+  const {phone,section,trial,task,slotVoice,requestKind='staff'}=finished;
+  const matches=leadsSorted().filter(lead=>lead.status!=='rejected'&&phoneDigits(lead.phone)===phoneDigits(phone));
+  let lead=section?matches.find(item=>item.section===section)||matches.find(item=>item.section==='Не уточнена'):matches[0];
+  if(!lead){
+    const createdAt=Date.now();
+    lead={id:uid(),name:'Абонент',phone,section:section||'Не уточнена',status:finished.leadStatus||'new',follow:'',note:'',source:'voice',createdAt,created:today(createdAt)};
+    data.leads.unshift(lead);
+  }
+  if(section&&lead.section==='Не уточнена') lead.section=section;
+  const experience=trial?.experience?.toLowerCase().replace(/ё/g,'е')||'';
+  if(!lead.experience){
+    if(/впервые|первый раз|нович|не занимал|нет опыта|^нет[.!]?$/.test(experience)) lead.experience='beginner';
+    else if(/занимал|тренировал|есть опыт|^да[.!]?$/.test(experience)) lead.experience='experienced';
+  }
+  const request={id:uid(),kind:requestKind,at:Date.now(),summary:task,section:section||'',
+    age:trial?.age,experience:trial?.experience,preference:trial?.preference,slot:slotVoice||null};
+  const pending=lead.voiceRequests??=[];
+  const same=pending.findIndex(item=>item.kind===request.kind&&item.section===request.section);
+  if(same<0) pending.push(request);
+  else pending[same]=request;
+  addLeadEvent(lead,'Голосовой помощник передал звонок',task);
+  return lead.id;
+}
+function finishCall(finished) {
+  return updateLeadData(()=>{
+    if(finished.saved) return;
+    refreshLeadData();
+    finished.saved=true;
+    clearCallback(finished.phone);
+    if(finished.result==='Просьба больше не звонить'){
+      data.optOut??=[];
+      const number=phoneDigits(finished.phone);
+      if(!data.optOut.includes(number)) data.optOut.push(number);
+    }
+    if(finished.retry) queueNumber(finished.phone,shift(today(),1),0,'По просьбе абонента');
+    const passed=finished.result==='Передано администратору';
+    const leadId=passed?storeCallHandoff(finished):'';
+    const next=passed?finished.task:finished.retry?'Перезвонить '+displayDay(shift(today(),1)):'';
+    recordCall(finished.phone,finished.direction,finished.result,finished.lines,next,leadId);
+    save('Итог звонка сохранён');
+  });
+}
 function advanceCall(values){
   const {answer}=values;
-  if(call.stage===4){
-    clearCallback(call.phone);
-    if(call.result==='Просьба больше не звонить'){
-      data.optOut??=[];
-      const number=phoneDigits(call.phone);
-      if(!data.optOut.includes(number)) data.optOut.push(number);
-      data.callQueue=callQueue().filter(x=>phoneDigits(x.phone)!==number);
-    }
-    if(call.retry) queueNumber(call.phone,shift(today(),1),0,'По просьбе абонента');
-    if(call.result==='Передано администратору'){
-      const matches=leadsSorted().filter(l=>phoneDigits(l.phone)===phoneDigits(call.phone));
-      const lead=call.section?matches.find(l=>l.section===call.section):matches.find(l=>l.status!=='rejected');
-      const note=call.task;
-      if(lead){
-        lead.note=[lead.note,note].filter(Boolean).join('\n').slice(-1600);
-        call.leadId=lead.id;
-      }
-      else{
-        call.leadId=uid();
-        data.leads.unshift({id:call.leadId,name:'Абонент',phone:call.phone,section:call.section||'Не уточнена',status:'new',follow:'',note,created:today()});
-      }
-    }
-    const crmLead=data.leads.find(lead=>lead.id===call.leadId);
-    if(crmLead) addLeadEvent(crmLead,'Голосовой помощник передал звонок',call.task);
-    recordCall(call.phone,call.direction,call.result,call.lines,call.result==='Передано администратору'?call.task:call.retry?'Перезвонить '+displayDay(shift(today(),1)):'',call.leadId);
-    save('Итог звонка сохранён');
-    return;
-  }
+  if(call.stage===4) return finishCall(call);
   if(answer==='noanswer'){
     listening?.abort();
     stopBotVoice(); window.speechSynthesis?.cancel();
-    const prior=callQueue().find(x=>phoneDigits(x.phone)===phoneDigits(call.phone));
-    clearCallback(call.phone);
-    if(prior?.attempts) call.task='Два недозвона. Администратору нужно проверить контакт и решить, как связаться.';
-    else queueNumber(call.phone,shift(today(),1),1);
-    if(call.task){
-      const lead=leadsSorted().find(l=>phoneDigits(l.phone)===phoneDigits(call.phone) && l.status!=='rejected');
-      if(lead) lead.note=[lead.note,call.task].filter(Boolean).join('\n').slice(-1600);
-      else data.leads.unshift({id:uid(),name:'Абонент',phone:call.phone,section:'Не уточнена',status:'missed',follow:'',note:call.task,created:today()});
-    }
-    recordCall(call.phone,call.direction,prior?.attempts?'Нет ответа · передано администратору':'Нет ответа · повтор завтра',['Абонент не ответил.']);
-    save('Недозвон сохранён');
-    return;
+    const missed=call;
+    return updateLeadData(()=>{
+      if(missed.saved) return;
+      refreshLeadData();
+      missed.saved=true;
+      const prior=callQueue().find(item=>phoneDigits(item.phone)===phoneDigits(missed.phone));
+      clearCallback(missed.phone);
+      let leadId='';
+      const task=prior?.attempts?'Два недозвона. Администратору нужно проверить контакт и решить, как связаться.':'';
+      if(task) leadId=storeCallHandoff({...missed,task,leadStatus:'missed'});
+      else queueNumber(missed.phone,shift(today(),1),1);
+      recordCall(missed.phone,missed.direction,task?'Нет ответа · передано администратору':'Нет ответа · повтор завтра',['Абонент не ответил.'],task,leadId);
+      save('Недозвон сохранён');
+    });
   }
   if(answer==='optout') return closeCall('Просьба больше не звонить','Хорошо, уберу номер из очереди перезвонов. Спасибо, до свидания!');
+  if(answer==='refuseHandoff') return closeCall('Отказ от передачи номера','Спасибо, что сообщили. Хорошего дня!');
   if(answer==='finish') return closeCall('Не актуально','Спасибо, что сообщили. Хорошего дня!');
   if(answer==='later'){
     call.stage=3;
@@ -461,8 +499,12 @@ function advanceCall(values){
   }
   if(answer==='talk'||answer==='resume'){
     if(answer==='resume'){
-      call.trial=null;
+      const resumeTrial=call.addressQuestion&&call.trial;
+      call.addressQuestion=false;
+      call.requestKind='';
       call.task='';
+      if(resumeTrial) return nextTrialQuestion();
+      call.trial=null;
       call.slotLabel='';
       call.slotVoice=null;
       call.section='';
@@ -474,10 +516,23 @@ function advanceCall(values){
     return openStage(['Чем могу помочь? Хотите подобрать пробное занятие, узнать стоимость или поговорить с администратором?','Подскажите, вас интересует пробная тренировка, цены или помощь администратора?'],
       [['trial','Хочу подобрать пробное'],['price','Хочу узнать цену'],['staff','Хочу поговорить с администратором']]);
   }
+  if(answer==='address'){
+    call.addressQuestion=true;
+    call.requestKind='address';
+    call.section=call.trial?.section;
+    call.slotLabel='';
+    call.slotVoice=null;
+    const details=call.trial?[call.section,call.trial.age&&'Возраст: '+call.trial.age,call.trial.experience,call.trial.preference].filter(Boolean).join(' · '):'';
+    call.task='Уточнить адрес клуба и связаться с абонентом.'+(details?' Подбор: '+details+'.':'');
+    call.stage=3;
+    return openStage(['Могу передать администратору ваш номер. Вам подходит?'],
+      [['handoff','Да, передайте вопрос'],['resume','Продолжим']]);
+  }
   if(answer==='price'||answer==='staff'){
     call.stage=3;
     call.slotLabel='';
     call.slotVoice=null;
+    call.requestKind=answer;
     call.task=answer==='price'?'Уточнить стоимость у администратора и связаться с абонентом.':(call.task||'Абонент просит поговорить с администратором.');
     return openStage([answer==='price'?'Стоимость уточнит администратор. Можно передать ему ваш номер для ответа?':'Могу передать администратору ваш номер. Вам подходит?'],
       [['handoff','Да, передайте номер'],['finish','Нет, спасибо']]);
@@ -490,19 +545,19 @@ function advanceCall(values){
   }
   if(answer==='pick'){
     call.section=values.section;
+    call.requestKind='trial';
+    refreshLeadData();
     const age=Number(values.age);
     const date=today();
     const day=weekDay(date);
-    const now=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Omsk',timeStyle:'short'}).format(new Date());
+    const now=Date.now();
     const slots=data.sessions.filter(s=>{
-      const years=s.age.match(/\d+/g)?.map(Number);
-      return s.section===call.section && years && age>=years[0] &&
-        (s.age.includes('+') || age<=(years[1]??years[0])) &&
-                (values.boundary ? matchesRequestedTime(s.time,values.boundary) :
+      return s.section===call.section && sessionFitsAge(s,age)===true &&
+        (values.boundary ? matchesRequestedTime(s.time,values.boundary) :
           values.time==='any'||(values.time==='evening'?s.time>='17:00':s.time<'17:00'));
     }).map(s=>{
       const offset=(s.day-day+7)%7;
-      return {...s,date:shift(date,!offset&&s.time<=now?7:offset)};
+      return {...s,date:shift(date,!offset&&slotStarted(date,s.time,now)?7:offset)};
     }).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
     const slot=slots[0];
     const label=slot?slot.section+', '+displayDay(slot.date)+' в '+slot.time:'';
@@ -665,6 +720,10 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
 function handleCallAction(action,id){
   if(action==='listen') listenToCaller();
   if(action==='noanswer') advanceCall({answer:'noanswer'});
+  if(action==='resume-call'&&call.addressQuestion){
+    appendReply(call.phrase,'Продолжим без передачи номера.');
+    advanceCall({answer:'resume'});
+  }
   if(action==='trialstaff'){
     listening?.abort();
     call.section=call.trial.section;
