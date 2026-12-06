@@ -7,7 +7,7 @@ function resetChatInbox() {
 function renderChatInbox() {
   let body;
   if (!chatKey) {
-    body='<form id="chat-access" class="toolbar"><label>Ключ менеджера <input type="password" name="token" autocomplete="off" required></label><button class="btn" type="submit">Открыть заявки</button></form>';
+    body='<form id="chat-access" class="toolbar"><label>Ключ менеджера <input type="password" name="token" autocomplete="off" required></label><button class="btn" type="submit">Открыть заявки</button></form><label>Или загрузите файл с ключом <input id="chat-key-file" type="file" accept=".txt,text/plain"></label>';
   } else {
     const rows=chatRows.map(row=>[e(new Date(row.created).toLocaleString('ru-RU')),e(row.topic),e(row.details),e(row.phone),row.handled?'Обработана':btn('Отметить обработанной','chat-handled:'+row.id)]);
     body='<div class="toolbar">'+btn('Обновить','chat-refresh')+btn('Закрыть доступ','chat-lock')+'</div>'+
@@ -53,4 +53,12 @@ document.addEventListener('click',event=>{
   if(action==='chat-prev')loadChatInbox(Math.max(0,chatOffset-50));
   if(action.startsWith('chat-handled:'))loadChatInbox(chatOffset,action.slice(13));
   if(action==='chat-lock'){resetChatInbox();render()}
+});
+
+document.addEventListener('change', async event=>{
+  if(event.target.id!=='chat-key-file' || !currentUser)return;
+  const file=event.target.files?.[0];
+  if(!file || file.size>1024)return;
+  chatKey=(await file.text()).trim();
+  loadChatInbox();
 });
