@@ -1,4 +1,4 @@
-const chatApi = 'https://blackcore-chat-leads-maks.apthare8192.chatgpt.site/api/leads';
+const chatApi = 'https://blackcore-chat-leads-maks.apthare8192.chatgpt.site/api/inbox';
 let chatKey = '', chatRows = [], chatOffset = 0, chatMore = false, chatError = '', chatRequest = 0;
 let chatRefreshTimer;
 function resetChatInbox() {
@@ -27,9 +27,9 @@ async function loadChatInbox(offset=0, handledId=null) {
     return;
   }
   const requestId=++chatRequest;
-  const headers={Authorization:'Bearer '+chatKey};
-  const get=async(url,method)=>{
-    const request=()=>fetch(url,{headers,method,cache:'no-store',signal:AbortSignal.timeout(20000)});
+  const token=chatKey;
+  const get=async(payload)=>{
+    const request=()=>fetch(chatApi,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...payload,token}),credentials:'omit',signal:AbortSignal.timeout(20000)});
     let res;
     try { res=await request(); }
     catch {
@@ -43,8 +43,8 @@ async function loadChatInbox(offset=0, handledId=null) {
   chatError='Загрузка…';
   render();
   try {
-    if(handledId)await get(chatApi+'?id='+encodeURIComponent(handledId),'PATCH');
-    const pageData=await get(chatApi+'?offset='+offset,'GET');
+    if(handledId)await get({action:'handled',id:handledId});
+    const pageData=await get({action:'list',offset});
     if(requestId!==chatRequest)return;
     if(!Array.isArray(pageData.items))throw new Error('Сервис вернул некорректный ответ. Повторите обновление списка.');
     chatRows=pageData.items; chatOffset=offset; chatMore=pageData.more; chatError='';

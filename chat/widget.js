@@ -171,7 +171,7 @@
       busy=true;entry.disabled=true;q('.send').disabled=true;options();say('Отправляю заявку…');
       const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),12000);
       try{
-        const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(lead),signal:controller.signal,credentials:'omit'});
+        const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(lead),signal:controller.signal,credentials:'omit'});
         if(!res.ok||(await res.json()).id!==lead.id)throw Error();
         say('Заявка принята. Администратор свяжется с вами по указанному номеру.');step='done';options('Начать заново');
       }catch{step='retry';say('Не удалось подтвердить доставку. Повторите отправку этой заявки.');options('Повторить отправку','Начать заново')}
