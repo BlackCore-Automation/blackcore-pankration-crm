@@ -1,4 +1,4 @@
-const chatApi = 'https://blackcore-chat-leads-maks.apthare8192.chatgpt.site/api/inbox';
+const chatApi = 'https://kjtkhnykjzbyfiftwcqv.supabase.co/functions/v1/chat-leads/inbox';
 let chatKey = '', chatRows = [], chatOffset = 0, chatMore = false, chatError = '', chatRequest = 0;
 let chatRefreshTimer;
 function resetChatInbox() {
