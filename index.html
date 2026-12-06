@@ -529,6 +529,7 @@ dialog.lead-profile { width: min(840px, calc(100% - 24px)); }
 </div>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <div id="toast" class="toast" role="status"></div>
+<script src="chat/inbox.js"></script>
 <script src="voice-assistant.js?v=voice-slot-details"></script>
 <script>
 
@@ -545,9 +546,9 @@ const iconPaths = {
   funnel:'<path d="M3 5h18l-7 8v5l-4 2v-7z"/>'
 };
 function icon(name) {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + iconPaths[name] + '</svg>';
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + iconPaths[name === 'chat' ? 'leads' : name] + '</svg>';
 }
-const pages = {today:'Сегодня',leads:'Заявки',trials:'Пробные занятия',schedule:'Расписание',funnel:'Воронка',calls:'Голосовой бот'};
+const pages = {today:'Сегодня',leads:'Заявки',chat:'Заявки из чат-бота',trials:'Пробные занятия',schedule:'Расписание',funnel:'Воронка',calls:'Голосовой бот'};
 const statuses = {new:'Новая',contacted:'Связались',booked:'Записан на пробное',attended:'Пришёл',paid:'Купил абонемент',missed:'Не дозвонились',rejected:'Отказ'};
 const leadLanes = [
   {label:'Новая заявка', statuses:['new']},
@@ -925,7 +926,7 @@ function renderProfile() {
     '<div><dt>Роль</dt><dd>'+e(role)+'</dd></div>'+
     '<div><dt>Организация</dt><dd>'+e(club)+'</dd></div></dl></section>';
 }
-const views={today:renderToday,leads:renderLeads,trials:renderTrials,schedule:renderSchedule,funnel:renderFunnel,calls:renderCalls,profile:renderProfile};
+const views={today:renderToday,leads:renderLeads,chat:renderChatInbox,trials:renderTrials,schedule:renderSchedule,funnel:renderFunnel,calls:renderCalls,profile:renderProfile};
 function updateBrandVideo(art,active) {
   if(!art) return;
   const existing=art.querySelector('video');
@@ -982,6 +983,7 @@ function render() {
   if(!storageOk) $('#main').insertAdjacentHTML('afterbegin','<div class="notice" role="status">Браузер заблокировал локальное хранилище. Изменения действуют до закрытия страницы.</div>');
 }
 function setDemoSession(user) {
+  resetChatInbox();
   currentUser=user;
   try {
     if(user) sessionStorage.setItem(demoSessionKey,user.login);
