@@ -1,6 +1,8 @@
 const chatApi = 'https://blackcore-chat-leads-maks.apthare8192.chatgpt.site/api/leads';
 let chatKey = '', chatRows = [], chatOffset = 0, chatMore = false, chatError = '', chatRequest = 0;
+let chatRefreshTimer;
 function resetChatInbox() {
+  clearTimeout(chatRefreshTimer);
   chatRequest++;
   chatKey=''; chatRows=[]; chatOffset=0; chatMore=false; chatError='';
 }
@@ -11,18 +13,31 @@ function renderChatInbox() {
   } else {
     const rows=chatRows.map(row=>[e(new Date(row.created).toLocaleString('ru-RU')),e(row.topic),e(row.details),e(row.phone),row.handled?'Обработана':btn('Отметить обработанной','chat-handled:'+row.id)]);
     body='<div class="toolbar">'+btn('Обновить','chat-refresh')+btn('Закрыть доступ','chat-lock')+'</div>'+
-      (chatError?'':listTable(['Дата','Тема','Запрос клиента','Телефон','Статус'],rows,'Заявок из чат-бота пока нет.'))+
+      (chatRows.length || !chatError?listTable(['Дата','Тема','Запрос клиента','Телефон','Статус'],rows,'Заявок из чат-бота пока нет.'):'')+
       '<div class="toolbar">'+(chatOffset?btn('Назад','chat-prev'):'')+(chatMore?btn('Дальше','chat-next'):'')+'</div>';
   }
   return heading('Заявки из чат-бота','Обращения посетителей сайта')+'<section class="panel">'+body+'<p role="status">'+e(chatError)+'</p></section>';
 }
 async function loadChatInbox(offset=0, handledId=null) {
+  clearTimeout(chatRefreshTimer);
+  if (!/^[A-Za-z0-9_-]{43}$/.test(chatKey)) {
+    resetChatInbox();
+    chatError='Выберите файл «Ключ менеджера BLACK core.txt» или вставьте сам ключ из него.';
+    render();
+    return;
+  }
   const requestId=++chatRequest;
   const headers={Authorization:'Bearer '+chatKey};
   const get=async(url,method)=>{
-    const res=await fetch(url,{headers,method,cache:'no-store',signal:AbortSignal.timeout(12000)});
+    const request=()=>fetch(url,{headers,method,cache:'no-store',signal:AbortSignal.timeout(20000)});
+    let res;
+    try { res=await request(); }
+    catch {
+      if(requestId!==chatRequest)throw new Error('cancelled');
+      res=await request();
+    }
     if(res.status===401) throw new Error('Проверьте ключ менеджера.');
-    if(!res.ok) throw new Error('Приёмник временно недоступен. Попробуйте обновить список.');
+    if(!res.ok) throw new Error('Сервис заявок временно недоступен. Повторите обновление списка.');
     return res.json();
   };
   chatError='Загрузка…';
@@ -31,13 +46,17 @@ async function loadChatInbox(offset=0, handledId=null) {
     if(handledId)await get(chatApi+'?id='+encodeURIComponent(handledId),'PATCH');
     const pageData=await get(chatApi+'?offset='+offset,'GET');
     if(requestId!==chatRequest)return;
+    if(!Array.isArray(pageData.items))throw new Error('Сервис вернул некорректный ответ. Повторите обновление списка.');
     chatRows=pageData.items; chatOffset=offset; chatMore=pageData.more; chatError='';
   } catch(error) {
     if(requestId!==chatRequest)return;
     if(error.message==='Проверьте ключ менеджера.')resetChatInbox();
-    chatError=error.message==='Проверьте ключ менеджера.'?error.message:'Не удалось загрузить заявки. Проверьте соединение и повторите попытку.';
+    chatError=['TypeError','TimeoutError','AbortError'].includes(error.name)?'Соединение с сервисом заявок прервалось. Повторная загрузка произойдёт автоматически.':error.message;
   }
   if(currentUser && page==='chat')render();
+  if(chatKey)chatRefreshTimer=setTimeout(()=>{
+    if(currentUser && page==='chat' && !document.hidden)loadChatInbox(chatOffset);
+  },30000);
 }
 document.addEventListener('submit',event=>{
   if(event.target.id!=='chat-access' || !currentUser)return;
