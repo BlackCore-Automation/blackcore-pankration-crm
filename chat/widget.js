@@ -137,67 +137,288 @@
         return {row,score,valid:matches.length && matches.length>=Math.ceil(query.length*.6)};
       }).filter(h=>h.valid).sort((a,b)=>b.score-a.score);
     }
-    async function lookup(question){
-      busy=true;choices.replaceChildren();let matches;
+    const profileText = extract(document, true).map(row => row.heading + ' ' + row.text).join(' ');
+    const profile = /кондиционер|сплит|кондиционирован/i.test(profileText) ? 'climate' :
+      /самбо|бокс|спорт|трениров|единобор|панкратион/i.test(profileText) ? 'sport' : 'general';
+    const sportNames = [...new Set((profileText.match(/самбо|бокс|санд[аы]|саньд[аы]|гр[эе]пплинг|панкратион|йога|фитнес|греко-римская борьба/gi) || []).map(name => name[0].toUpperCase() + name.slice(1).toLowerCase()))];
+    const draftKey = 'blackcore-chat-v2:' + (endpoint?.href || location.origin);
+    const fieldLabels = {service:'Услуга',trainee:'Кто будет заниматься',age:'Возраст',model:'Модель кондиционера',room:'Помещение',preferredTime:'Удобное время'};
+    let step = 'menu', lead, transcript = [], busy = false, pendingPayload = null, editing = false, lastQuestion = '';
+    function freshLead() {
+      return {id:crypto.randomUUID(),topic:'Заявка с сайта',details:'',name:'',phone:'',fields:{},skipped:[],
+        sourcePage:location.origin + location.pathname,sourceTitle:document.title.slice(0,160)};
+    }
+    function persist() {
+      if (step === 'done') return;
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({
+          version:2,updatedAt:Date.now(),step,lead,transcript,draftInput:entry.value,
+          pendingPayload,editing,lastQuestion
+        }));
+      } catch {}
+    }
+    function draw(text, mine = false) {
+      const bubble=document.createElement('div');
+      bubble.className=mine?'msg mine':'msg';
+      bubble.textContent=text;
+      log.append(bubble);
+      while(log.children.length>60)log.firstChild.remove();
+      log.scrollTop=log.scrollHeight;
+    }
+    function say(text, mine = false) {
+      draw(text,mine);
+      transcript.push({role:mine?'user':'assistant',content:text.slice(0,600)});
+      transcript=transcript.slice(-30);
+      persist();
+    }
+    function options(...items) {
+      choices.replaceChildren();
+      for(const value of [...new Set(items)].filter(Boolean)){
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=value;
+        button.onclick=()=>answer(value);
+        choices.append(button);
+      }
+    }
+    function controls() {
+      if(step==='menu')options('Оставить заявку','Попросить перезвонить','Начать заново');
+      else if(step==='confirm')options('Отправить заявку','Изменить данные','Начать заново');
+      else if(step==='retry')options('Повторить отправку','Начать заново');
+      else if(step==='done')options('Начать заново');
+      else if(step==='edit')options('Изменить запрос','Изменить услугу','Изменить время','Изменить имя','Изменить телефон',
+        profile==='sport'?'Изменить возраст':null,profile==='sport'?'Изменить участника':null,
+        profile==='climate'?'Изменить модель':null,profile==='climate'?'Изменить помещение':null,'Вернуться к заявке');
+      else if(step==='service')options(...(profile==='sport'?sportNames.slice(0,4):[]),'Уточнить с менеджером','Начать заново');
+      else if(step==='trainee')options('Для себя','Для ребёнка','Начать заново');
+      else if(step==='model')options('Модель ещё не выбрана','Не знаю модель','Начать заново');
+      else if(step==='preferredTime')options('В будни вечером','В выходные','Уточнить с менеджером','Начать заново');
+      else if(step==='name')options('Не указывать имя','Начать заново');
+      else options('Начать заново');
+    }
+    function menu() {step='menu';controls();persist()}
+    function start() {
+      lead=freshLead();transcript=[];pendingPayload=null;editing=false;lastQuestion='';entry.value='';
+      log.replaceChildren();step='menu';
+      say('Здравствуйте! Отвечу по информации сайта и помогу оставить заявку менеджеру. Можно сразу описать, что вам нужно.');
+      controls();
+    }
+    function remember(value) {
+      const fields=lead.fields;
+      const age=value.match(/(?:^|\D)(\d{1,3})\s*(?:лет|год(?:а)?)(?=\s|[,.!?]|$)/iu);
+      if(age && +age[1]>0 && +age[1]<=100){
+        fields.age=age[1];
+        fields.trainee=+age[1]<18?'Ребёнок':'Взрослый';
+      }
+      if(/сын|доч|реб[её]н/i.test(value))fields.trainee='Ребёнок';
+      else if(/для себя|для меня|взросл/i.test(value))fields.trainee='Взрослый';
+      const sport=sportNames.find(name=>value.toLowerCase().includes(name.toLowerCase()));
+      if(sport)fields.service=sport;
+      if(profile==='climate'){
+        const services=[[/чист|очист|помыть/i,'Чистка кондиционера'],[/ремонт|сломал|не охлажд/i,'Ремонт кондиционера'],
+          [/подбор|подобрать|выбрать кондиционер/i,'Подбор кондиционера'],[/монтаж|установ/i,'Монтаж кондиционера']];
+        const match=services.find(([pattern])=>pattern.test(value));
+        if(match)fields.service=match[1];
+        if(/модел[ьи].*(?:не выбрана|не знаю)|ещ[её] выбира/i.test(value))fields.model='Модель ещё не выбрана';
+        const model=value.match(/(?:модель|модели)\s*[:—-]?\s*([a-z][a-z0-9 /_.-]{1,60})/i);
+        if(model)fields.model=model[1].trim();
+        const room=value.match(/(?:спальн[яе]|гостин[а-я]+|кухн[яе]|комнат[аеуы]|офис)[^.!?\n]{0,40}\d{1,3}\s*(?:м²|м2|кв|метр)/i) ||
+          value.match(/\d{1,3}\s*(?:м²|м2|кв\.?\s*м|квадратных метров)/i);
+        if(room)fields.room=room[0];
+      }
+      const time=value.match(/(?:в|на)\s+(?:понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье|выходные|будни)(?:\s+(?:утром|вечером|дн[её]м))?|(?:сегодня|завтра)(?:\s+(?:утром|вечером|дн[её]м))?|(?:после|до)\s+\d{1,2}(?::\d{2})?(?:\s*часов?)?|утром|вечером|дн[её]м|\d{1,2}:\d{2}/ig);
+      if(time)fields.preferredTime=time.join(', ').slice(0,180);
+      const phone=value.match(/(?:\+7|8)[\s(-]*\d{3}[\s)-]*\d{3}[\s-]*\d{2}[\s-]*\d{2}/);
+      if(phone)lead.phone='+7'+phone[0].replace(/\D/g,'').slice(-10);
+      const name=value.match(/меня зовут\s+([\p{L}-]+(?:\s+[\p{L}-]+)?)/iu);
+      if(name){lead.name=name[1];lead.nameAsked=true}
+    }
+    function ask(field,text) {
+      step=field;say(text);controls();persist();
+    }
+    function showSummary() {
+      step='confirm';editing=false;pendingPayload=null;
+      const lines=['Проверьте заявку перед отправкой.',lead.topic,'Первоначальный запрос — '+lead.details];
+      for(const [field,label] of Object.entries(fieldLabels)){
+        if(lead.fields[field])lines.push(label+' — '+lead.fields[field]);
+      }
+      if(lead.name)lines.push('Имя — '+lead.name);
+      lines.push('Телефон — '+lead.phone);
+      say(lines.join('\n'));controls();persist();
+    }
+    function next() {
+      if(!lead.details)return ask('details',lead.topic==='Обратный звонок'?'По какому вопросу менеджеру вам перезвонить?':'Что вы хотите заказать или уточнить?');
+      const fields=lead.fields;
+      const needs=field=>!fields[field]&&!lead.skipped.includes(field);
+      if(lead.topic!=='Обратный звонок'){
+        if(needs('service')&&profile!=='general')return ask('service',profile==='sport'?'Какое направление вас интересует?':'Какая услуга нужна — монтаж, подбор, чистка или ремонт?');
+        if(profile==='sport'){
+          if(needs('trainee'))return ask('trainee','Кто будет заниматься — вы или ребёнок?');
+          if(needs('age'))return ask('age','Сколько лет тому, кто будет заниматься?');
+        }
+        if(profile==='climate'){
+          if(needs('model')&&/Монтаж|Ремонт|Чистка/.test(fields.service||''))return ask('model','Какая модель кондиционера? Если ещё не выбрали или не знаете модель, так и напишите.');
+          if(needs('room')&&/Монтаж|Подбор/.test(fields.service||''))return ask('room','Для какого помещения нужен кондиционер и какая у него площадь? Например, спальня, 18 м².');
+        }
+      }
+      if(needs('preferredTime'))return ask('preferredTime',lead.topic==='Обратный звонок'?'Когда менеджеру удобно вам позвонить?':'Какой день и время вам удобны? Менеджер подтвердит возможность.');
+      if(!lead.nameAsked)return ask('name','Как к вам обращаться?');
+      if(!lead.phone)return ask('phone','На какой номер менеджеру связаться с вами?');
+      showSummary();
+    }
+    async function lookup(question) {
+      busy=true;entry.disabled=true;q('.send').disabled=true;choices.replaceChildren();
       try{
-        const local=extract(document,true);
-        const remote=await Promise.all(links().map(related));
-        matches=rank(question,[...local,...remote.flat()]);
-        if(!matches.length){say('На доступных страницах ответа не нашлось. Можно оставить вопрос для обратного звонка.');return}
-        const seen=new Set();for(const {row,score} of matches){
+        const records=[...extract(document,true),...(await Promise.all(links().map(related))).flat()];
+        const contextualQuestion=lead.fields.service && terms(question).every(term=>term.startsWith('@')) ? lead.fields.service+' '+question : question;
+        let matches=rank(contextualQuestion,records);
+        if(!matches.length&&lead.fields.service)matches=rank(lead.fields.service+' '+question,records);
+        if(!matches.length){
+          say('В доступной информации сайта ответа не нашлось. Могу передать ваш вопрос менеджеру вместе с перепиской.');
+          return;
+        }
+        const seen=new Set();
+        for(const {row,score} of matches){
           if(score<matches[0].score||seen.size>=3)break;
-          if(seen.has(row.text))continue;seen.add(row.text);
+          if(seen.has(row.text))continue;
+          seen.add(row.text);
           say(row.text);
           if(/^https?:/.test(row.url)){
-            const a=document.createElement('a');a.textContent='Источник на сайте';a.href=row.url;a.target='_blank';a.rel='noopener';log.lastChild.append(document.createElement('br'),a);
+            const link=document.createElement('a');
+            link.textContent='Источник на сайте';link.href=row.url;link.target='_blank';link.rel='noopener';
+            log.lastChild.append(document.createElement('br'),link);
           }
         }
-      }finally{busy=false;menu();log.scrollTop=log.scrollHeight}
+      } catch {
+        say('Не удалось прочитать информацию сайта. Можно повторить вопрос или оставить заявку менеджеру.');
+      } finally {
+        busy=false;entry.disabled=false;q('.send').disabled=false;menu();
+        if(!panel.hidden)entry.focus();
+      }
     }
-    let step, lead, busy=false;
-    function say(text,mine=false){
-      const bubble=document.createElement('div'); bubble.className=mine?'msg mine':'msg';
-      bubble.textContent=text; log.append(bubble); log.scrollTop=log.scrollHeight;
-    }
-    function options(...items){
-      choices.replaceChildren();
-      for(const value of items){const button=document.createElement('button');button.textContent=value;button.onclick=()=>answer(value);choices.append(button)}
-    }
-    function menu(){step='menu';options(...[...new Set(extract(document,true).map(x=>x.heading).filter(x=>x && x.length<=42))].slice(0,3),'Оставить заявку','Попросить перезвонить')}
-    function start(){lead={};log.replaceChildren();say('Здравствуйте! Что вас интересует? Я найду информацию на сайте или помогу заказать обратный звонок.');menu()}
-    function askPhone(){step='phone';say(endpoint?'На какой номер администратору позвонить для подтверждения?':'Выберите тестовый номер для демо-заявки.');options(...(endpoint?[]:['+7 000 000-00-00']),'Начать заново')}
-    async function submit(){
-      if(!endpoint){say('Демо-заявка\n'+[lead.topic,lead.group,lead.details,lead.phone].filter(Boolean).join('\n'));step='done';options('Начать заново');return}
-      busy=true;entry.disabled=true;q('.send').disabled=true;options();say('Отправляю заявку…');
-      const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),12000);
+    async function submit() {
+      if(!endpoint){
+        say('Демо-заявка сформирована. Для доставки менеджеру нужно подключить приёмник.');
+        step='done';controls();return;
+      }
+      if(!pendingPayload){
+        pendingPayload={id:lead.id,topic:lead.topic,details:lead.details,phone:lead.phone,name:lead.name,
+          fields:{...lead.fields},transcript:transcript.map(item=>({...item})),
+          sourcePage:lead.sourcePage,sourceTitle:lead.sourceTitle};
+      }
+      step='retry';persist();
+      busy=true;entry.disabled=true;q('.send').disabled=true;choices.replaceChildren();say('Отправляю заявку…');
       try{
-        const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(lead),signal:controller.signal,credentials:'omit'});
-        if(!res.ok||(await res.json()).id!==lead.id)throw Error();
-        say('Заявка принята. Администратор свяжется с вами по указанному номеру.');step='done';options('Начать заново');
-      }catch{step='retry';say('Не удалось подтвердить доставку. Повторите отправку этой заявки.');options('Повторить отправку','Начать заново')}
-      finally{clearTimeout(timer);busy=false;entry.disabled=false;q('.send').disabled=false;if(!panel.hidden)entry.focus()}
+        const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+          body:JSON.stringify(pendingPayload),signal:AbortSignal.timeout(20000),credentials:'omit'});
+        if(!response.ok||(await response.json()).id!==lead.id)throw new Error('delivery');
+        step='done';pendingPayload=null;
+        try{localStorage.removeItem(draftKey)}catch{}
+        say('Заявка принята. Менеджер получил ваш запрос и переписку и свяжется по указанному номеру.');
+      } catch {
+        step='retry';
+        say('Не удалось подтвердить доставку. Заявка сохранена. Нажмите «Повторить отправку» — она отправится с тем же номером заявки.');
+        persist();
+      } finally {
+        busy=false;entry.disabled=false;q('.send').disabled=false;controls();
+        if(!panel.hidden)entry.focus();
+      }
     }
-    function answer(raw){
-      const value=raw.trim();if(!value||busy)return;const t=value.toLowerCase();say(value,true);
-      if(t==='начать заново'){start();return}
-      if(step==='retry'){if(t==='повторить отправку')submit();else say('Выберите действие ниже.');return}
-      if(step==='done'){say('Можно начать новый диалог.');return}
+    function answer(raw) {
+      const value=raw.trim().slice(0,400);
+      if(!value||busy)return;
+      const text=value.toLowerCase().replaceAll('ё','е');
+      if(text==='начать заново'){start();return}
+      say(value,true);
+      if(step==='done'){say('Для нового обращения нажмите «Начать заново».');return}
+      if(step==='retry'){
+        if(text==='повторить отправку')submit();
+        else say('Можно повторить отправку сохранённой заявки или начать новое обращение.');
+        return;
+      }
+      if(step==='confirm'){
+        if(text==='отправить заявку'){submit();return}
+        if(text==='изменить данные'){step='edit';say('Что нужно изменить?');controls();persist();return}
+        say('Нажмите «Отправить заявку» или «Изменить данные».');return;
+      }
+      if(step==='edit'){
+        const field={'изменить запрос':'details','изменить услугу':'service','изменить время':'preferredTime',
+          'изменить имя':'name','изменить телефон':'phone','изменить возраст':'age','изменить участника':'trainee',
+          'изменить модель':'model','изменить помещение':'room'}[text];
+        if(text==='вернуться к заявке'){showSummary();return}
+        if(field){editing=true;ask(field,({details:'Опишите запрос заново.',service:'Какая услуга нужна?',
+          preferredTime:'Какой день и время указать?',name:'Как к вам обращаться?',phone:'Укажите номер телефона.',
+          age:'Сколько лет тому, кто будет заниматься?',trainee:'Кто будет заниматься?',model:'Укажите модель кондиционера.',
+          room:'Укажите помещение и площадь.'})[field]);return}
+        say('Выберите поле, которое нужно изменить.');return;
+      }
       if(step==='phone'){
-        if(!/^\+?[\d\s()\-]+$/.test(value)||!/^([78]?\d{10})$/.test(value.replace(/\D/g,''))){say('Введите номер из 10 цифр или 11 цифр с 7 или 8 в начале.');return}
-        lead.phone='+7'+value.replace(/\D/g,'').slice(-10);
-        if(endpoint){lead.id=crypto.randomUUID();step='confirm';say('Отправить заявку администратору?\n'+[lead.topic,lead.group,lead.details,lead.phone].filter(Boolean).join('\n'));options('Отправить заявку','Начать заново')}else submit();return
+        if(!/^\+?[\d\s()-]+$/.test(value)||!/^([78]?\d{10})$/.test(value.replace(/\D/g,''))){
+          say('Введите 10 цифр или 11 цифр с 7 или 8 в начале. Например, +7 900 123-45-67.');return;
+        }
+        lead.phone='+7'+value.replace(/\D/g,'').slice(-10);next();return;
       }
-      if(step==='confirm'){if(t==='отправить заявку')submit();else say('Для отправки нажмите «Отправить заявку».');return}
-      if(step==='details'){lead.details=value;askPhone();return}
-      if(/перезвон|обратный звонок|связаться с менеджером/.test(t)){
-        lead.topic='Обратный звонок';step='details';say('Какой у вас вопрос и когда удобно позвонить?');options('Начать заново');return
+      if(step==='name'){
+        if(text==='не указывать имя'){lead.name='';lead.nameAsked=true;next();return}
+        if(!/^[\p{L}][\p{L}\s.'’-]{1,79}$/u.test(value)){
+          say('Введите имя буквами или выберите «Не указывать имя».');return;
+        }
+        lead.name=value;lead.nameAsked=true;next();return;
       }
-      if(/записаться|хочу на пробное|оставить заявку|оформить заявку|создать заявку/.test(t)){lead.topic='Заявка с сайта';step='details';say('Уточните услугу и удобный день. Менеджер подтвердит детали.');options('Начать заново');return}
-      lookup(value);
+      if(step!=='menu'){
+        const field=step;
+        remember(value);
+        if(field==='details')lead.details=value;
+        else if(text==='уточнить с менеджером')lead.skipped.push(field);
+        else if(field==='age'){
+          const match=value.match(/\b\d{1,3}\b/);
+          if(!match||+match[0]<1||+match[0]>100){say('Укажите возраст числом от 1 до 100.');return}
+          lead.fields.age=match[0];lead.fields.trainee=+match[0]<18?'Ребёнок':'Взрослый';
+        } else {
+          lead.fields[field]=value.slice(0,field==='preferredTime'?180:120);
+          if(field==='trainee')lead.fields.trainee=/ребен|сын|доч/i.test(text)?'Ребёнок':'Взрослый';
+          if(field==='service'&&editing)lead.details='Запрос на услугу — '+value.slice(0,100);
+        }
+        next();return;
+      }
+      remember(value);
+      if(/перезвон|обратный звонок|связаться с менеджером/.test(text)){
+        lead.topic='Обратный звонок';
+        lead.details=value==='Попросить перезвонить'?(lastQuestion||lead.details):value;
+        next();return;
+      }
+      if(/оставить заявку|оформить заявку|создать заявку|запис|хочу|заказать|нужен|нужна/.test(text)){
+        lead.topic='Заявка с сайта';
+        lead.details=text==='оставить заявку'?(lastQuestion||lead.details):value;
+        next();return;
+      }
+      lastQuestion=value;persist();lookup(value);
     }
-    q('form').onsubmit=e=>{e.preventDefault();if(busy)return;const value=entry.value;entry.value='';answer(value)};
-    theme();start();
-    window.addEventListener("load",theme,{once:true});
+    function restore() {
+      try {
+        const saved=JSON.parse(localStorage.getItem(draftKey)||'null');
+        if(!saved||saved.version!==2||Date.now()-saved.updatedAt>86400000||!saved.lead?.fields||
+          !Array.isArray(saved.lead.skipped)||!Array.isArray(saved.transcript)||
+          !['menu','details','service','trainee','age','model','room','preferredTime','name','phone','confirm','edit','retry'].includes(saved.step))return false;
+        lead=saved.lead;step=saved.step;pendingPayload=saved.pendingPayload||null;editing=Boolean(saved.editing);
+        lastQuestion=typeof saved.lastQuestion==='string'?saved.lastQuestion:'';
+        transcript=saved.transcript.filter(item=>['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-30);
+        for(const item of transcript)draw(item.content,item.role==='user');
+        entry.value=typeof saved.draftInput==='string'?saved.draftInput.slice(0,400):'';
+        controls();return true;
+      } catch {return false}
+    }
+    entry.addEventListener('input',persist);
+    q('form').onsubmit=event=>{
+      event.preventDefault();
+      if(busy)return;
+      const value=entry.value;entry.value='';answer(value);
+    };
+    theme();
+    if(!restore())start();
+    window.addEventListener('load',theme,{once:true});
+
+
   }
   if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount,{once:true});
 })();
