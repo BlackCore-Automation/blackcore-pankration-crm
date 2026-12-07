@@ -149,7 +149,7 @@ function asksToRepeat(reply){
   if(/не (?:надо |нужно |стоит )?(?:повтор|переозвуч)|(?:повторять|повторить) не (?:нужно|надо)|больше не звоните/.test(text)) return false;
   const explicit=words.some(word=>/^(?:повтори(?:те|ть|шь)?|переозвуч(?:ь|ьте|ить)|продублиру(?:й|йте)|продублировать|проговори(?:те)?)$/.test(word));
   if(explicit) return !/(?:повторить|повтори(?:те)?) (?:запись на|звонок|тренировку)/.test(text);
-  const missed=/(?:не (?:очень |совсем |до конца )?(?:расслыш|услыш|разобрал)|плохо (?:слышно|слышал|слышу)|пропал звук|связь прервалась)/.test(text);
+  const missed=/(?:не (?:очень |совсем |до конца )?(?:расслыш|услыш|разобрал)|плохо (?:слышно|слышал|слышу)|не слышу(?: вас)?|вас не слышно|пропал звук|связь прервалась)/.test(text);
   if(missed) return true;
   const again=/(?:^| )(?:еще|уж) раз(?:ок)?(?: |$)|(?:^| )заново(?: |$)/.test(text);
   if(again && /запис|позвон|перезвон|заняти|трениров|попробовать/.test(text)) return false;
@@ -220,12 +220,13 @@ function closeCall(result,phrase){
 }
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 let listening;
-function readAge(text){
+function readAge(text,strict=false){
   const digits=text.match(/(?:^|\D)(\d{1,3})(?!\d)/);
   if(digits) return Number(digits[1]);
   const words=text.toLowerCase().replace(/ё/g,'е').match(/[а-я]+/g)||[];
   const small='ноль один два три четыре пять шесть семь восемь девять десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать'.split(' ');
   const tens='двадцать тридцать сорок пятьдесят шестьдесят семьдесят восемьдесят девяносто'.split(' ');
+  if(strict&&words.some(word=>!small.includes(word)&&!tens.includes(word))) return 0;
   for(const [index,word] of words.entries()){
     if(tens.includes(word)) return 20+tens.indexOf(word)*10+Math.max(0,small.slice(0,10).indexOf(words[index+1]));
     if(small.includes(word)) return small.indexOf(word);
@@ -250,27 +251,36 @@ function trialFields(reply,index){
   if(sections.length===1) fields.section=sections[0];
   const ageText=text.split(/(?:^|\s)(?:а|точнее|вернее)\s+/).at(-1);
   const markedAge=ageText.match(/([а-я -]+?|\d{1,3})\s+(?:лет|года?|годик)(?=[^а-я]|$)/u);
-  const age=markedAge?readAge(markedAge[1]):index===1?readAge(ageText):0;
+  const plainAge=ageText.match(/^\s*(?:(?:мне|ему|ей|ребенку|сыну|дочери)\s+)?(\d{1,3}|[а-я -]+)[.!?]?\s*$/);
+  const age=markedAge?readAge(markedAge[1]):index===1&&plainAge?readAge(plainAge[1],true):0;
   if(age>=1&&age<=120) fields.age=age;
   if(/впервые|первый раз|нович|опыт|занимал|тренировал/.test(text)||(index===2&&/^(да|нет)[.!]?$/i.test(text))){
     fields.experience=reply;
   }
   const clockWords='ноль один два три четыре пять шесть семь восемь девять десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать двадцать'.split(' ');
   const spokenHours='час двух трех четырех пяти шести семи восьми девяти десяти одиннадцати двенадцати'.split(' ');
-  const hour=[...text.matchAll(/(?:^|[^а-я])(после|до|в|к)\s+(\d{1,2}(?::[0-5]\d)?|[а-я]+)(?![\d:а-я])/g)].map(match=>{
-    const [label,minutes='00']=match[2].split(':');
+  const bareTime=index===3&&/^\s*(?:\d{1,2}:\d{2}|\d{1,2}|[а-я]+)(?:$|\s+(?:утра|вечера|дня|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|тридцать|сорок|пятьдесят|двадцать|ноль)(?=[^а-я]|$))/u.test(text);
+  const timeText=bareTime?'в '+text:text;
+  const hour=[...timeText.matchAll(/(?:^|[^а-я])(после|до|в|к)\s+(\d{1,2}(?::[0-5]\d)?|[а-я]+)(?![\d:а-я])/g)].map(match=>{
+    const [label,clockMinutes='00']=match[2].split(':');
     const numeral=clockWords.indexOf(label);
     const inflected=spokenHours.indexOf(label);
     const hours=/^\d+$/.test(label)?Number(label):numeral>0?numeral:inflected>=0?inflected+1:null;
-    return hours===null||hours>23?null:{kind:match[1],hours,minutes,spoken:!/^\d+$/.test(label)};
+    if(hours===null||hours>23) return null;
+    const tail=timeText.slice(match.index+match[0].length);
+    const spokenMinutes=label===match[2]?tail.match(/^\s+(?:час(?:а|ов)?\s+)?(?:([0-5]?\d)(?=\s+минут|\s*(?:$|[,.!?]))|(тридцать|сорок|пятьдесят|двадцать|ноль|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать)(?:\s+(один|два|три|четыре|пять|шесть|семь|восемь|девять))?(?=\s|$|[,.!?]))/):null;
+    const tens={ноль:0,двадцать:20,тридцать:30,сорок:40,пятьдесят:50};
+    const minutes=spokenMinutes?String(spokenMinutes[1]??((tens[spokenMinutes[2]]??clockWords.indexOf(spokenMinutes[2]))+Math.max(0,clockWords.indexOf(spokenMinutes[3])))).padStart(2,'0'):clockMinutes;
+    return {kind:match[1],hours,minutes,spoken:!/^\d+$/.test(label)};
   }).filter(Boolean).at(-1);
-  const periods=[...text.matchAll(/вечер|после работ|утр|днем|днев|до обед|после обед|любо|без разниц|неважно|все равно/g)];
+  const periods=[...text.matchAll(/вечер|после работ|утр|днем|днев|(?<![а-я])дня(?![а-я])|до обед|после обед|любо|без разниц|неважно|все равно/g)];
   const period=periods.at(-1)?.[0]||'';
   if(hour||period){
     fields.time=/вечер|после работ/.test(period)?'evening':/любо|без разниц|неважно|все равно/.test(period)?'any':'day';
     fields.boundary=null;
     if(hour){
-      const hours=(fields.time==='evening'||(hour.spoken&&hour.hours>=5&&hour.hours<=11))&&hour.hours<12?hour.hours+12:hour.hours;
+      const afternoon=/вечер|после работ|днем|днев|дня|после обед/.test(period);
+      const hours=(afternoon||(!period&&hour.spoken&&hour.hours>=5&&hour.hours<=11))&&hour.hours<12?hour.hours+12:hour.hours;
       fields.boundary={kind:hour.kind,time:String(hours).padStart(2,'0')+':'+hour.minutes};
     }
     fields.preference=reply;
@@ -345,15 +355,18 @@ function listenToCaller(){
   recognizer.interimResults=true;
   const prefix=reply.value.trim();
   const segments=[];
-  const fullReply=()=>[prefix,...segments.filter(Boolean)].filter(Boolean).join(' ').trim();
+  const fullReply=()=>[prefix,...segments.map(segment=>segment?.text)].filter(Boolean).join(' ').trim();
+  const hasFinalSpeech=()=>segments.some(segment=>segment?.final&&segment.text);
+  const allFinal=()=>segments.length>0&&segments.every(segment=>segment?.final);
   let pauseTimer;
   let speaking=false;
   let ready=false;
   let failed=false;
+  let discarded=false;
   function waitForPause(){
     clearTimeout(pauseTimer);
     const transcript=fullReply();
-    if(!segments.some(Boolean)||speaking||segments.includes(null)) return;
+    if(!hasFinalSpeech()||speaking||!allFinal()) return;
     const complete=voiceReplyReady(call.trialQuestion,transcript);
     pauseTimer=setTimeout(()=>{
       reply.value=transcript;
@@ -376,7 +389,7 @@ function listenToCaller(){
   };
   recognizer.onresult=event=>{
     for(let i=event.resultIndex;i<event.results.length;i++){
-      segments[i]=event.results[i].isFinal?event.results[i][0].transcript.trim():null;
+      segments[i]={text:event.results[i][0].transcript.trim(),final:event.results[i].isFinal};
     }
     segments.length=event.results.length;
     clearTimeout(pauseTimer);
@@ -385,9 +398,10 @@ function listenToCaller(){
     waitForPause();
   };
   recognizer.onerror=event=>{
-    if(event.error==='no-speech'&&segments.some(Boolean)) return;
+    if(event.error==='no-speech'&&hasFinalSpeech()) return;
     failed=true;
-    if(event.error!=='aborted') status.textContent=failures[event.error]||'Ошибка голосового ввода: '+event.error+'. Можно ввести реплику текстом.';
+    discarded=event.error==='aborted';
+    if(!discarded) status.textContent=failures[event.error]||'Ошибка голосового ввода: '+event.error+'. Можно ввести реплику текстом.';
   };
   function reset(){
     clearTimeout(pauseTimer);
@@ -397,8 +411,12 @@ function listenToCaller(){
   recognizer.onend=()=>{
     const transcript=fullReply();
     reset();
-    if(failed||!modal.open||!reply.isConnected) return;
-    if(transcript&&(ready||(segments.some(Boolean)&&voiceReplyReady(call.trialQuestion,transcript)))){
+    if(discarded||!modal.open||!reply.isConnected) return;
+    if(failed){
+      if(transcript) reply.value=transcript;
+      return;
+    }
+    if(transcript&&allFinal()&&(ready||(hasFinalSpeech()&&voiceReplyReady(call.trialQuestion,transcript)))){
       reply.value=transcript;
       status.textContent='';
       reply.form.requestSubmit();
@@ -707,7 +725,7 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
     if(botAudio!==player) return;
     const key=keys.shift();
     if(!key){botAudio=null;return;}
-    player.src=(botVoiceClips[key]||slotVoiceClips[key])+'?v=fitnessplus-connected';
+    player.src=(botVoiceClips[key]||slotVoiceClips[key])+'?v=fitnessplus-audit';
     player.play().catch(()=>{
       if(botAudio!==player) return;
       stopBotVoice();
