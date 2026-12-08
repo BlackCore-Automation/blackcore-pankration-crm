@@ -168,12 +168,17 @@ function asksToRepeat(reply){
   return /^(?:что|чего|что что|что простите|(?:что )?еще раз(?:ок)?(?: что)?|не понял[аи]?(?: вас| вопрос)?|как как|повтор вопроса)$/.test(short)||
     /(?:что|чего) (?:(?:именно|сейчас) )?(?:сказали|спросили)|какой (?:был )?вопрос|как (?:звучал|прозвучал) вопрос|как звучала (?:последняя )?фраза|(?:спросите|скажите|задайте) снова/.test(short);
 }
-function repeatCurrentPhrase(){
+const retryMessage='Извините, не понял ваш ответ. Повторите, пожалуйста.';
+function repeatCurrentPhrase(askAgain=false){
   const input=modal.querySelector('[name=reply]');
   if(input) input.value='';
   const status=$('#voice-status');
   if(status) status.textContent='';
-  speakBot();
+  const afterPlayback=askAgain&&submittingVoice?()=>{
+    if(modal.open&&input?.isConnected&&!input.value.trim()) listenToCaller();
+  }:undefined;
+  speakBot(call.phrase,$('#playback-status'),{askAgain,afterPlayback});
+  if(askAgain) return retryMessage;
 }
 function callerInput(required=true){
   return field('Реплика абонента',input('reply','','text',(required?'required ':'')+'maxlength="250" autocomplete="off" placeholder="Ответьте голосом или введите реплику"'),true)+
@@ -202,15 +207,17 @@ function openStage(phrases,answers){
     actions(answers.length?'Передать ответ':'Завершить звонок',address?more('Продолжить разговор','resume-call'):noAnswer),
     values=>{
       const reply=values.reply.trim();
+      if(submittingVoice&&!voiceReplyHasEnding(reply)) return repeatCurrentPhrase(true);
       const answer=answers.length?callerIntent(reply):undefined;
       if(!['optout','refuseHandoff','resume'].includes(answer)&&asksToRepeat(reply)) return repeatCurrentPhrase();
       if(!answers.length){
+        if(reply&&!isFarewellReply(reply)) return repeatCurrentPhrase(true);
         call.lines.push('Бот: '+phrase);
         return advanceCall({});
       }
       const correction=call.stage===3&&call.trial&&!call.addressQuestion?trialFields(reply):{};
       const isCorrection=Object.keys(correction).length>0;
-      if(!answer&&!isCorrection) return call.stage===0?'Удобно говорить сейчас или лучше перезвонить?':(call.stage===1?'Что вас интересует — занятие, цена или разговор с администратором?':call.choices.includes('confirmLater')?'Подойдёт звонок завтра?':'Передать ваш запрос администратору или продолжим разговор?');
+      if(!answer&&!isCorrection) return repeatCurrentPhrase(true);
       appendReply(phrase,reply);
       if(isCorrection&&!['optout','refuseHandoff','finish','staff','later','resume'].includes(answer)){
         Object.assign(call.trial,correction);
@@ -228,6 +235,7 @@ function closeCall(result,phrase){
 }
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 let listening;
+let submittingVoice=false;
 function readAge(text,strict=false){
   const digits=text.match(/(?:^|\D)(\d{1,3})(?!\d)/);
   if(digits) return Number(digits[1]);
@@ -334,6 +342,7 @@ function askTrial(index,customPhrase){
     callerInput()+actions('Передать ответ',more('Связь с администратором','trialstaff')),
     values=>{
       const reply=values.reply.trim();
+      if(submittingVoice&&!voiceReplyHasEnding(reply)) return repeatCurrentPhrase(true);
       if(asksToRepeat(reply)) return repeatCurrentPhrase();
       if(!reply) return 'Ответьте на вопрос, чтобы продолжить.';
       const answer=callerIntent(reply);
@@ -343,7 +352,7 @@ function askTrial(index,customPhrase){
         return advanceCall({answer});
       }
       const fields=trialFields(reply,index);
-      if(!fields[trialKeys[index]]&&!(fields.section&&fields.section!==call.trial.section)) return 'Уточните ответ на текущий вопрос или попросите администратора.';
+      if(!fields[trialKeys[index]]&&!(fields.section&&fields.section!==call.trial.section)) return repeatCurrentPhrase(true);
       appendReply(phrase,reply);
       Object.assign(call.trial,fields);
       nextTrialQuestion();
@@ -351,11 +360,18 @@ function askTrial(index,customPhrase){
   call.phrase=phrase;
   speakBot();
 }
-function voiceReplyReady(index,reply){
+function voiceReplyHasEnding(reply){
   const last=reply.toLowerCase().replace(/ё/g,'е').match(/[а-я0-9]+/g)?.at(-1);
-  if(!last||/^(а|или|и|но|то|с|в|к|до|после|около|где|не|по|хотя|лучше|давайте|точнее|вернее|передумал[а]?|наверное|эм|хм+|вв+)$/.test(last)) return false;
+  return Boolean(last&&!/^(а|или|и|но|то|с|в|к|до|после|около|где|не|по|хотя|лучше|давайте|точнее|вернее|передумал[а]?|наверное|эм+|мм+|хм+|вв+)$/.test(last));
+}
+function isFarewellReply(reply){
+  return /^(?:да|ага|угу|хорошо|ладно|понял[аи]?)[.!?]*$/i.test(reply)||
+    /спасибо|благодар|до свидания|до встречи|до связи|всего (?:вам )?(?:доброго|наилучшего|хорошего)|хорошего (?:дня|вечера)|пока[.!?\s]*$|удачи|удачного дня|(?<!не )понятно|буду ждать обратной связи|вс[её] ясно|договорились|отлично|вот и все/i.test(reply);
+}
+function voiceReplyReady(index,reply){
+  if(!voiceReplyHasEnding(reply)) return false;
   if(asksToRepeat(reply)) return true;
-  if(call.stage===4) return /спасибо|благодар|до свидания|до встречи|до связи|всего (?:вам )?(?:доброго|наилучшего|хорошего)|хорошего (?:дня|вечера)|пока|удачи|удачного дня|понятно|буду ждать обратной связи|вс[её] ясно|договорились|отлично|вот и все/i.test(reply);
+  if(call.stage===4) return isFarewellReply(reply);
   if(callerIntent(reply)) return true;
   if(index===null) return call.stage===3&&call.trial&&Object.keys(trialFields(reply)).length>0;
   const fields=trialFields(reply,index);
@@ -386,7 +402,6 @@ function listenToCaller(){
   const allFinal=()=>segments.length>0&&segments.every(segment=>segment?.final);
   let pauseTimer;
   let speaking=false;
-  let ready=false;
   let failed=false;
   let discarded=false;
   function waitForPause(){
@@ -397,10 +412,7 @@ function listenToCaller(){
     pauseTimer=setTimeout(()=>{
       reply.value=transcript;
       status.textContent=complete?'Можно дополнить ответ…':'Продолжайте ответ…';
-      pauseTimer=setTimeout(()=>{
-        ready=complete;
-        recognizer.stop();
-      },complete?650:1400);
+      pauseTimer=setTimeout(()=>recognizer.stop(),complete?650:1400);
     },complete?550:1200);
   }
   recognizer.onstart=()=>{status.textContent='Слушаю… Можно отвечать с паузами.';};
@@ -442,10 +454,15 @@ function listenToCaller(){
       if(transcript) reply.value=transcript;
       return;
     }
-    if(transcript&&allFinal()&&(ready||(hasFinalSpeech()&&voiceReplyReady(call.trialQuestion,transcript)))){
+    if(hasFinalSpeech()&&allFinal()){
       reply.value=transcript;
       status.textContent='';
-      reply.form.requestSubmit();
+      submittingVoice=true;
+      try{
+        reply.form.requestSubmit();
+      }finally{
+        submittingVoice=false;
+      }
     }else{
       if(transcript) reply.value=transcript;
       status.textContent='Сеанс распознавания завершился. Можно продолжить голосом или дописать реплику.';
@@ -617,6 +634,7 @@ function advanceCall(values){
 }
 const botVoiceClips={
   "chatterbox-preview": "voice/preview-fitnessplus.wav",
+  "retry:unclear": "voice/retry-unclear.wav",
   "Здравствуйте! Я голосовой помощник клуба «FitnessPlus». Удобно сейчас говорить?": "voice/greeting-1.wav",
   "Добрый день! Это голосовой помощник клуба «FitnessPlus». Вам удобно уделить минуту?": "voice/greeting-2.wav",
   "Здравствуйте! Я голосовой помощник клуба «FitnessPlus». Перезваниваю по вашему обращению. Удобно говорить?": "voice/greeting-3.wav",
@@ -677,6 +695,7 @@ function stopBotVoice(){
   if(!botAudio) return;
   botAudio.pause();
   botAudio.onended=null;
+  botAudio.onerror=null;
   botAudio=null;
 }
 const sectionVoice = new Map([
@@ -754,7 +773,7 @@ function botVoiceKeys(phrase){
   }
   return [];
 }
-function speakBot(phrase=call?.phrase,status=$('#playback-status')){
+function speakBot(phrase=call?.phrase,status=$('#playback-status'),{askAgain=false,afterPlayback}={}){
   if(!phrase) return;
   if(status) status.textContent='';
   window.speechSynthesis?.cancel();
@@ -765,20 +784,27 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
     if(status) status.textContent='Реплика доступна в тексте.';
     return;
   }
+  if(askAgain) keys.unshift('retry:unclear');
   const player=new Audio();
   botAudio=player;
+  function playbackFailed(){
+    if(botAudio!==player) return;
+    stopBotVoice();
+    if(status) status.textContent='Озвучка не запустилась. Нажмите «Повторить».';
+  }
   function playNext(){
     if(botAudio!==player) return;
     const key=keys.shift();
-    if(!key){botAudio=null;return;}
+    if(!key){
+      botAudio=null;
+      afterPlayback?.();
+      return;
+    }
     player.src=(botVoiceClips[key]||slotVoiceClips[key])+'?v=fitnessplus-catalog-20261208';
-    player.play().catch(()=>{
-      if(botAudio!==player) return;
-      stopBotVoice();
-      if(status) status.textContent='Озвучка не запустилась. Нажмите «Повторить».';
-    });
+    player.play().catch(playbackFailed);
   }
   player.onended=playNext;
+  player.onerror=playbackFailed;
   playNext();
 }
 function handleCallAction(action,id){
