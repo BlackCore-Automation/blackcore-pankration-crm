@@ -77,24 +77,27 @@ function startCall(phone,direction){
 function callerIntent(reply){
   const words=reply.toLowerCase().replace(/ё/g,'е').match(/[а-я0-9]+/g)?.join(' ')||'';
   const afterGreeting=words.replace(/^(?:(?:здравствуйте|здравствуй|здрасьте|привет|добрый день|доброе утро|добрый вечер|алло|слушаю вас) +)+/,'');
-  if(/не (?:пере)?звоните|больше не (?:звонить|беспокоить)|уберите (?:мой )?номер/.test(words)) return 'optout';
+  if(/не (?:звоните|перезванивайте|перезвоните)(?! (?:сегодня|завтра|сейчас|пока))|больше (?:мне )?не (?:пере)?звон|больше не беспокоить|не (?:надо|нужно) (?:мне )?(?:больше )?(?:пере)?звонить|уберите (?:мой )?номер/.test(words)) return 'optout';
   const asksConsent=call.choices.includes('handoff');
   if(asksConsent&&refusesHandoff(words)) return call.addressQuestion?'resume':'refuseHandoff';
   if(call.addressQuestion&&/^(?:нет|продолжим|продолжайте|давайте продолжим)(?: |$)/.test(afterGreeting)) return 'resume';
   const accepts=/(?:^| )(?:без проблем|не против|почему бы и нет|вполне|договорились|устраивает|подойдет|согласен|согласна)(?: |$)/.test(words);
   const wantsBot=/без (?:администратора|оператора)|(?:лучше|давайте) с вами|вы (?:можете|сможете) (?:сами )?(?:помочь|подсказать)/.test(words);
   if(asksConsent && wantsBot) return 'resume';
-  if(call.choices.includes('confirmLater') && /не завтра|завтра не|сегодня лучше/.test(words)) return;
-  if(call.choices.includes('talk') && /за рулем|на совещании|не сейчас|занята|руки заняты/.test(words)) return 'later';
-  if(call.choices.includes('talk') && /говорите|слушаю вас|я на связи|есть минутка/.test(words) && !/не говорите|не слушаю/.test(words)) return 'talk';
+  if(call.choices.includes('confirmLater')){
+    if(/не завтра|завтра не|сегодня|послезавтра|через (?:день|два дня)|в (?:понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)/.test(words)) return;
+    if(/завтра (?:удобно|нормально|подойдет)|(?:можно|давайте|наберите|позвоните) .*завтра|(?:можно|давайте) завтра|(?:да|ага) (?:жду |наберите|позвоните)/.test(words)) return 'confirmLater';
+  }
+  if(call.choices.includes('talk') && /за рулем|на совещании|не сейчас|занята|руки заняты|сейчас (?:у меня )?встреча|сейчас не могу|сейчас на работе/.test(words)) return 'later';
+  if(call.choices.includes('talk') && /(?:^| )(?:говорите|слушаю|я на связи|есть минутка|можете начинать|сейчас могу|минуту найду|готов[а]? поговорить)(?: |$)/.test(words) && !/не говорите|не слушаю/.test(words)) return 'talk';
   const asksAboutDirections=/(?:^| )(?:какие|каких|каким|какой|перечислите|список)(?: [а-я0-9]+){0,6} (?:тренировк|секци|направлени|заняти|групп|виды спорта)/.test(words)||
     /(?:что (?:у вас )?есть из (?:тренировок|секций|занятий)|чем (?:у вас )?можно заниматься|что (?:у вас )?можно (?:попробовать|выбрать))/.test(words)||
-    (call.trialQuestion===0 && /^(?:а )?какие (?:у вас )?(?:есть|варианты)(?: у вас есть)?$/.test(words));
-  if(call.stage<=2&&/(?:^| )(?:адрес|адресу|где (?:вы |клуб )?находитесь|где (?:находится )?(?:клуб|зал|тренировки)|как (?:добраться|доехать|дойти))(?: |$)/.test(words)) return 'address';
+    ((call.stage===1||call.trialQuestion===0) && /^(?:а )?(?:что (?:вообще |у вас )?есть|какие (?:у вас )?(?:есть|варианты)(?: у вас есть)?)$/.test(words));
+  if(call.stage<=2&&/(?:^| )(?:адрес|адресу|где (?:вы |клуб )?находитесь|где (?:находится )?(?:клуб|зал|тренировки)|как (?:добраться|доехать|дойти)|куда (?:к вам )?(?:ехать|идти|приехать))(?: |$)/.test(words)) return 'address';
   if(call.stage<4 && asksAboutDirections && !/цен[ауы]|стоимост|сколько стоит|почем|прайс/.test(words)) return 'catalog';
-  if(call.stage<=1 && /почем|во сколько обойдется|сколько (?:будет|стоят)|абонемент.*стоит|тариф/.test(words)) return 'price';
-  if(call.stage<=1 && /попробовать|первое посещение|привести (?:сына|дочь|ребенка)|расписани/.test(words)) return 'trial';
-  if(asksConsent && /пусть (?:мне )?(?:позвон|свяж)|передавайте|жду звонка/.test(words) && !/не жду/.test(words)) return 'handoff';
+  if(call.stage<=1 && /почем|во сколько (?:мне )?(?:это )?(?:обойдется|выйдет)|сколько(?: [а-я]+){0,3} (?:будет|стоит|стоят|платить)|абонемент.*стоит|тариф|оплат[ауые]/.test(words)) return 'price';
+  if(call.stage<=1 && /попробовать|первое посещение|привести (?:сына|дочь|ребенка)|расписани|прийти посмотреть|записать (?:сына|дочь|ребенка|меня)/.test(words)) return 'trial';
+  if(asksConsent && /пусть(?: [а-я]+){0,5} (?:позвон|свяж|подтверд)|передавайте|(?:жду|ждать) звонка|даю согласие|разрешаю (?:сообщить|передать)|можно передать номер|сообщите (?:ему |ей )?мой номер|попросите(?: [а-я]+){0,3} набрать|^можно(?: да)?$|^подтверждаю(?: |$)|запишите на это время|мне это время удобно|все устраивает/.test(words) && !/не (?:жду|разрешаю|даю|устраивает)/.test(words)) return 'handoff';
   if(asksConsent){
     const dialogueVerb='(?:поговор|разговар|обща|пообща|продолж|обсу[дж])[а-я]*';
     const withBot='(?:с вами|с тобой|с ботом)';
@@ -103,13 +106,14 @@ function callerIntent(reply){
     const ending=/закончим разговор|завершим разговор|до свидания|больше не хочу говорить/.test(words);
     const negated=/(?:^| )(?:не хочу|не буду|не стану|не надо|не нужно)(?: [а-я0-9]+){0,5} (?:поговор|разговар|обща|пообща|продолж|обсу[дж])/.test(words);
     if(ending||negated) return 'finish';
-    if(withBotEitherOrder.test(words)||/(?:давайте|можем) (?:лучше |тогда )?продолжим|(?:^| )(?:вы сами|сами можете)(?: |$)/.test(words)) return 'resume';
+    if(withBotEitherOrder.test(words)||/(?:давайте|можем) (?:лучше |тогда )?продолж(?:им|ить)|продолжу с вами|вернемся к разговору|(?:^| )(?:вы сами|сами можете)(?: |$)/.test(words)) return 'resume';
+    if(call.trial&&/время мне не подходит|мне не подходит (?:это )?время/.test(words)&&!trialFields(reply).time) return 'refuseHandoff';
   }
-  if(/не актуаль|не интерес|не нужно|не надо/.test(words) && !/не нужно ли/.test(words)) return 'finish';
-  if(/перезвон|(?:^| )не ?удобно(?: |$)|позже|сейчас не могу|не могу (?:сейчас |пока )?(?:говорить|разговаривать)|не до разговора|нет времени|я занят/.test(words)){
+  if(/(?:^| )не (?:актуаль|интерес|нужно|надо)|вопрос (?:уже )?реш/.test(words) && !/не нужно ли/.test(words)) return 'finish';
+  if(/перезвон|(?:^| )не ?удобно(?: |$)|позже|сейчас не могу|не могу (?:сейчас |пока )?(?:говорить|разговаривать)|не до разговора|нет времени|я занят|(?:позвоните|наберите) в другой раз/.test(words)){
     return call.choices.includes('confirmLater')?'confirmLater':'later';
   }
-  if(/(?:^| )(?:администратор|оператор|сотрудник)[а-я]*(?: |$)/.test(words)&&!call.choices.includes('handoff')) return 'staff';
+  if(/(?:^| )(?:администратор|оператор|сотрудник|менеджер)[а-я]*(?: |$)|живого человека|живым человеком/.test(words)&&!call.choices.includes('handoff')) return 'staff';
   if(call.stage<=1){
     if(/сколько стоит|стоимост|цен[ауые]|прайс/.test(words)) return 'price';
     if(/пробн|записат|трениров|заняти/.test(words)||trialFields(reply).section) return 'trial';
@@ -140,7 +144,7 @@ function refusesHandoff(words) {
     if(share.test(tail[0])) return true;
     const refuses=/^(?:хочу|соглас[ео]?н|согласна|надо|нужно|стоит|разрешаю|даю)$/;
     return refuses.test(tail[0])&&tail.slice(1,8).some(token=>share.test(token));
-  })||/(?:^| )без моего согласия(?: |$)|(?:^| )не даю согласи[ея](?: |$)|отказываюсь от передачи/.test(words);
+  })||/(?:^| )без моего согласия(?: |$)|(?:^| )не даю согласи[ея](?: |$)|отказываюсь от передачи|против передачи|номер оставьте у себя|не хочу передавать (?:свой )?телефон/.test(words);
 }
 function asksToRepeat(reply){
   const words=reply.toLowerCase().replace(/ё/g,'е').match(/[а-яa-z0-9]+/g)||[];
@@ -149,16 +153,16 @@ function asksToRepeat(reply){
   if(/не (?:надо |нужно |стоит )?(?:повтор|переозвуч)|(?:повторять|повторить) не (?:нужно|надо)|больше не звоните/.test(text)) return false;
   const explicit=words.some(word=>/^(?:повтори(?:те|ть|шь)?|переозвуч(?:ь|ьте|ить)|продублиру(?:й|йте)|продублировать|проговори(?:те)?)$/.test(word));
   if(explicit) return !/(?:повторить|повтори(?:те)?) (?:запись на|звонок|тренировку)/.test(text);
-  const missed=/(?:не (?:очень |совсем |до конца )?(?:расслыш|услыш|разобрал)|плохо (?:слышно|слышал|слышу)|не слышу(?: вас)?|вас не слышно|пропал звук|связь прервалась)/.test(text);
+  const missed=/(?:не (?:очень |совсем |до конца )?(?:расслыш|услыш|разобрал|уловил)|плохо (?:слышно|слышал|слышу)|не слышу(?: вас)?|вас (?:совсем )?не слышно|пропал звук|связь прервалась)/.test(text);
   if(missed) return true;
   const again=/(?:^| )(?:еще|уж) раз(?:ок)?(?: |$)|(?:^| )заново(?: |$)/.test(text);
   if(again && /запис|позвон|перезвон|заняти|трениров|попробовать/.test(text)) return false;
   const speech=/(?:^| )(?:скажите|скажи|сказать|произнесите|озвучьте|спросите|задайте|вопрос|сказали|спросили)(?: |$)/.test(text);
-  if(again && (speech||text.includes('не понял'))) return true;
+  if(again && (speech||/не понял|какое время/.test(text))) return true;
   // Short repairs are meaningful after removing politeness and hesitation words.
   const short=words.filter(word=>!['а','ну','ой','я','вы','ты','извините','простите','пожалуйста','можно','давайте','тогда','там','совсем'].includes(word)).join(' ');
   return /^(?:что|чего|что что|что простите|(?:что )?еще раз(?:ок)?(?: что)?|не понял[аи]?(?: вас| вопрос)?|как как|повтор вопроса)$/.test(short)||
-    /(?:что|чего) (?:именно )?(?:сказали|спросили)|какой (?:был )?вопрос|как (?:звучал|прозвучал) вопрос/.test(short);
+    /(?:что|чего) (?:(?:именно|сейчас) )?(?:сказали|спросили)|какой (?:был )?вопрос|как (?:звучал|прозвучал) вопрос|(?:спросите|скажите|задайте) снова/.test(short);
 }
 function repeatCurrentPhrase(){
   const input=modal.querySelector('[name=reply]');
@@ -233,8 +237,15 @@ function readAge(text,strict=false){
   }
   return 0;
 }
+function experienceKind(reply,question=false){
+  const words=reply.toLowerCase().replace(/ё/g,'е').match(/[а-я]+/g)?.join(' ')||'';
+  if(/впервые|первый раз|нович|нет опыта|никакого опыта|с нуля|ни разу|не (?:занимал|тренировал)|для начинающ/.test(words)) return 'beginner';
+  if(/занимал|тренировал|(?:есть|был) опыт|раньше ходил|ходили (?:год|в секцию)|немного умеет|уже пробовал/.test(words)) return 'experienced';
+  if(question&&/^нет(?: вообще никогда)?$/.test(words)) return 'beginner';
+  if(question&&/^да$/.test(words)) return 'experienced';
+}
 function trialFields(reply,index){
-  const text=reply.toLowerCase().replace(/ё/g,'е');
+  const text=reply.toLowerCase().replace(/ё/g,'е').replace(/(?<![\d:])(\d{1,2})\.([0-5]\d)(?![\d.])/g,'$1:$2');
   const correction=/(?:^|[^а-я])(?:хотя\s+нет|ой\s+нет|нет[\s,]+(?:лучше|давайте|все[\s-]*таки)|(?:а|но|давайте)\s+лучше|точнее|вернее|передумал[а]?)(?=[^а-я]|$)/;
   let sectionText=text.split(correction).at(-1);
   if(/(?:^|[^а-я])не\s+[^.!?]+?[,\s]+а\s+/.test(sectionText)){
@@ -248,20 +259,24 @@ function trialFields(reply,index){
     s==='Бокс'?/(?:^|[^а-яa-z])бокс(?:а|е|ом|у)?(?:$|[^а-яa-z])/.test(sectionText):
     normalized.includes(s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]/g,''))||aliases[s]?.test(normalized));
   const fields={};
-  if(sections.length===1) fields.section=sections[0];
-  const ageText=text.split(/(?:^|\s)(?:а|точнее|вернее)\s+/).at(-1);
+  const kind=experienceKind(reply,index===2);
+  const changesSection=/(?:давайте|выбираю|хочу|лучше|передумал|вместо|точнее|пробн|запис|впервые на)/.test(sectionText)||correction.test(text);
+  const rejectsSection=/(?:^|[^а-я])не\s+(?:на\s+)?(?:бокс|самбо|грэп|греп|дзюдо|саньда)/.test(sectionText);
+  if(sections.length===1&&!rejectsSection&&(!kind||changesSection)) fields.section=sections[0];
+  const ageText=text.split(correction).at(-1).split(/(?:^|\s)а\s+/).at(-1).replace(/^[\s,.-]+/,'');
   const markedAge=ageText.match(/([а-я -]+?|\d{1,3})\s+(?:лет|года?|годик)(?=[^а-я]|$)/u);
-  const plainAge=ageText.match(/^\s*(?:(?:мне|ему|ей|ребенку|сыну|дочери)\s+)?(\d{1,3}|[а-я -]+)[.!?]?\s*$/);
+  const plainAge=ageText.trim()
+    .replace(/^(?:(?:ну|в этом году|мне|ему|ей|ребенку|сыну|дочери|дочке|уже|полных|исполнилось)[\s,]+)+/,'')
+    .replace(/(?: с половиной|,? да)[.!?]?$/,'')
+    .match(/^(\d{1,3}|[а-я -]+)[.!?]?$/);
   const age=markedAge?readAge(markedAge[1]):index===1&&plainAge?readAge(plainAge[1],true):0;
   if(age>=1&&age<=120) fields.age=age;
-  if(/впервые|первый раз|нович|опыт|занимал|тренировал/.test(text)||(index===2&&/^(да|нет)[.!]?$/i.test(text))){
-    fields.experience=reply;
-  }
+  if(kind) fields.experience=reply;
   const clockWords='ноль один два три четыре пять шесть семь восемь девять десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать двадцать'.split(' ');
   const spokenHours='час двух трех четырех пяти шести семи восьми девяти десяти одиннадцати двенадцати'.split(' ');
   const bareTime=index===3&&/^\s*(?:\d{1,2}:\d{2}|\d{1,2}|[а-я]+)(?:$|\s+(?:утра|вечера|дня|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|тридцать|сорок|пятьдесят|двадцать|ноль)(?=[^а-я]|$))/u.test(text);
-  const timeText=bareTime?'в '+text:text;
-  const hour=[...timeText.matchAll(/(?:^|[^а-я])(после|до|в|к)\s+(\d{1,2}(?::[0-5]\d)?|[а-я]+)(?![\d:а-я])/g)].map(match=>{
+  const timeText=bareTime&&!/^\s*(?:в|к|до|после)\s/.test(text)?'в '+text:text;
+  const exactTime=[...timeText.matchAll(/(?:^|[^а-я])(после|до|в|к)\s+(\d{1,2}(?::[0-5]\d)?|[а-я]+)(?![\d:а-я])/g)].map(match=>{
     const [label,clockMinutes='00']=match[2].split(':');
     const numeral=clockWords.indexOf(label);
     const inflected=spokenHours.indexOf(label);
@@ -271,12 +286,17 @@ function trialFields(reply,index){
     const spokenMinutes=label===match[2]?tail.match(/^\s+(?:час(?:а|ов)?\s+)?(?:([0-5]?\d)(?=\s+минут|\s*(?:$|[,.!?]))|(тридцать|сорок|пятьдесят|двадцать|ноль|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать)(?:\s+(один|два|три|четыре|пять|шесть|семь|восемь|девять))?(?=\s|$|[,.!?]))/):null;
     const tens={ноль:0,двадцать:20,тридцать:30,сорок:40,пятьдесят:50};
     const minutes=spokenMinutes?String(spokenMinutes[1]??((tens[spokenMinutes[2]]??clockWords.indexOf(spokenMinutes[2]))+Math.max(0,clockWords.indexOf(spokenMinutes[3])))).padStart(2,'0'):clockMinutes;
-    return {kind:match[1],hours,minutes,spoken:!/^\d+$/.test(label)};
+    return {kind:match[1],hours,minutes,spoken:!/^\d+$/.test(label),index:match.index};
   }).filter(Boolean).at(-1);
-  const periods=[...text.matchAll(/вечер|после работ|утр|днем|днев|(?<![а-я])дня(?![а-я])|до обед|после обед|любо|без разниц|неважно|все равно/g)];
+  const halfTime=[...timeText.matchAll(/(?:^|[^а-я])(?:пол|половин[аеуы]\s+)(первого|второго|третьего|четвертого|пятого|шестого|седьмого|восьмого|девятого|десятого|одиннадцатого|двенадцатого)(?![а-я])/g)].at(-1);
+  const hour=halfTime&&(!exactTime||halfTime.index>exactTime.index)?{
+    kind:'в',hours:'первого второго третьего четвертого пятого шестого седьмого восьмого девятого десятого одиннадцатого двенадцатого'.split(' ').indexOf(halfTime[1]),
+    minutes:'30',spoken:true
+  }:exactTime;
+  const periods=[...text.matchAll(/вечер|после работ|утр|днем|днев|(?<![а-я])дня(?![а-я])|(?:до|в|после) обед|любо|без разниц|неважно|все равно|когда угодно|подстроюсь под расписание/g)];
   const period=periods.at(-1)?.[0]||'';
   if(hour||period){
-    fields.time=/вечер|после работ/.test(period)?'evening':/любо|без разниц|неважно|все равно/.test(period)?'any':'day';
+    fields.time=/вечер|после работ/.test(period)?'evening':/любо|без разниц|неважно|все равно|когда угодно|подстроюсь/.test(period)?'any':'day';
     fields.boundary=null;
     if(hour){
       const afternoon=/вечер|после работ|днем|днев|дня|после обед/.test(period);
@@ -319,7 +339,7 @@ function askTrial(index,customPhrase){
         return advanceCall({answer});
       }
       const fields=trialFields(reply,index);
-      if(!Object.keys(fields).length) return 'Уточните ответ на текущий вопрос или попросите администратора.';
+      if(!fields[trialKeys[index]]&&!(fields.section&&fields.section!==call.trial.section)) return 'Уточните ответ на текущий вопрос или попросите администратора.';
       appendReply(phrase,reply);
       Object.assign(call.trial,fields);
       nextTrialQuestion();
@@ -330,7 +350,9 @@ function askTrial(index,customPhrase){
 function voiceReplyReady(index,reply){
   const last=reply.toLowerCase().replace(/ё/g,'е').match(/[а-я0-9]+/g)?.at(-1);
   if(!last||/^(а|или|и|но|то|с|в|к|до|после|около|где|не|по|хотя|лучше|давайте|точнее|вернее|передумал[а]?|наверное|эм|хм+|вв+)$/.test(last)) return false;
-  if(asksToRepeat(reply)||callerIntent(reply)) return true;
+  if(asksToRepeat(reply)) return true;
+  if(call.stage===4) return /спасибо|благодар|до свидания|до встречи|до связи|всего (?:доброго|наилучшего)|хорошего (?:дня|вечера)|пока|удачи|понятно|договорились|отлично|вот и все/i.test(reply);
+  if(callerIntent(reply)) return true;
   if(index===null) return call.stage===3&&call.trial&&Object.keys(trialFields(reply)).length>0;
   const fields=trialFields(reply,index);
   return Boolean(fields[trialKeys[index]]||(fields.section&&fields.section!==call.trial?.section));
@@ -450,10 +472,9 @@ function storeCallHandoff(finished) {
     data.leads.unshift(lead);
   }
   if(section&&lead.section==='Не уточнена') lead.section=section;
-  const experience=trial?.experience?.toLowerCase().replace(/ё/g,'е')||'';
-  if(!lead.experience){
-    if(/впервые|первый раз|нович|не занимал|нет опыта|^нет[.!]?$/.test(experience)) lead.experience='beginner';
-    else if(/занимал|тренировал|есть опыт|^да[.!]?$/.test(experience)) lead.experience='experienced';
+  if(!lead.experience&&trial?.experience){
+    const kind=experienceKind(trial.experience,true);
+    if(kind) lead.experience=kind;
   }
   const request={id:uid(),kind:requestKind,at:Date.now(),summary:task,section:section||'',
     age:trial?.age,experience:trial?.experience,preference:trial?.preference,slot:slotVoice||null};
