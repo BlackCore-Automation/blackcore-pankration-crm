@@ -620,6 +620,21 @@ const botVoiceClips={
   "Сейчас в расписании нет тренировок. Могу передать вопрос администратору.": "voice/catalog-empty.wav",
   "catalog:intro": "voice/catalog-intro.wav",
   "catalog:choose": "voice/catalog-choose.wav",
+  "catalog:list:boxing": "voice/catalog-list-boxing.wav",
+  "catalog:list:grappling": "voice/catalog-list-grappling.wav",
+  "catalog:list:sambo": "voice/catalog-list-sambo.wav",
+  "catalog:list:sanda": "voice/catalog-list-sanda.wav",
+  "catalog:list:boxing-grappling": "voice/catalog-list-boxing-grappling.wav",
+  "catalog:list:boxing-sambo": "voice/catalog-list-boxing-sambo.wav",
+  "catalog:list:boxing-sanda": "voice/catalog-list-boxing-sanda.wav",
+  "catalog:list:grappling-sambo": "voice/catalog-list-grappling-sambo.wav",
+  "catalog:list:grappling-sanda": "voice/catalog-list-grappling-sanda.wav",
+  "catalog:list:sambo-sanda": "voice/catalog-list-sambo-sanda.wav",
+  "catalog:list:boxing-grappling-sambo": "voice/catalog-list-boxing-grappling-sambo.wav",
+  "catalog:list:boxing-grappling-sanda": "voice/catalog-list-boxing-grappling-sanda.wav",
+  "catalog:list:boxing-sambo-sanda": "voice/catalog-list-boxing-sambo-sanda.wav",
+  "catalog:list:grappling-sambo-sanda": "voice/catalog-list-grappling-sambo-sanda.wav",
+  "catalog:list:boxing-grappling-sambo-sanda": "voice/catalog-list-boxing-grappling-sambo-sanda.wav",
   "catalog:custom": "voice/catalog-custom.wav",
   "catalog:custom-only": "voice/catalog-custom-only.wav",
   "catalog:freestyle": "voice/catalog-freestyle.wav",
@@ -657,10 +672,16 @@ function listTrainingDirections(){
   }
   const names=new Intl.ListFormat('ru').format(sections);
   const phrase='Сейчас в расписании есть такие тренировки: '+names+'. Какое направление вас интересует?';
-  const recorded=sections.map(section=>sectionVoice.get(section)).filter(Boolean).map(name=>'catalog:'+name);
-  const keys=recorded.length?['catalog:intro',...recorded]:['catalog:custom-only'];
-  if(recorded.length&&recorded.length<sections.length) keys.push('catalog:custom');
-  keys.push('catalog:choose');
+  const recorded=sections.map(section=>sectionVoice.get(section)).filter(Boolean);
+  const completeCatalog='catalog:list:'+recorded.join('-');
+  let keys;
+  if(recorded.length===sections.length&&Object.hasOwn(botVoiceClips,completeCatalog)){
+    keys=[completeCatalog];
+  }else{
+    keys=recorded.length?['catalog:intro',...recorded.map(name=>'catalog:'+name)]:['catalog:custom-only'];
+    if(recorded.length&&recorded.length<sections.length) keys.push('catalog:custom');
+    keys.push('catalog:choose');
+  }
   call.catalog={phrase,keys};
   call.stage=2;
   call.trial??={};
@@ -725,7 +746,7 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
     if(botAudio!==player) return;
     const key=keys.shift();
     if(!key){botAudio=null;return;}
-    player.src=(botVoiceClips[key]||slotVoiceClips[key])+'?v=fitnessplus-voice-3-20261208';
+    player.src=(botVoiceClips[key]||slotVoiceClips[key])+'?v=fitnessplus-catalog-20261208';
     player.play().catch(()=>{
       if(botAudio!==player) return;
       stopBotVoice();
