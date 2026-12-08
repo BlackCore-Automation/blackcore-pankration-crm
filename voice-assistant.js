@@ -725,7 +725,7 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status')){
     if(botAudio!==player) return;
     const key=keys.shift();
     if(!key){botAudio=null;return;}
-    player.src=(botVoiceClips[key]||slotVoiceClips[key])+'?v=fitnessplus-audit';
+    player.src=(botVoiceClips[key]||slotVoiceClips[key])+'?v=fitnessplus-voice-3-20261208';
     player.play().catch(()=>{
       if(botAudio!==player) return;
       stopBotVoice();
