@@ -169,16 +169,16 @@ function asksToRepeat(reply){
     /(?:что|чего) (?:(?:именно|сейчас) )?(?:сказали|спросили)|какой (?:был )?вопрос|как (?:звучал|прозвучал) вопрос|как звучала (?:последняя )?фраза|(?:спросите|скажите|задайте) снова/.test(short);
 }
 const retryMessage='Извините, не понял ваш ответ. Повторите, пожалуйста.';
-function repeatCurrentPhrase(askAgain=false){
+function promptCallerAgain(unclear=false){
   const input=modal.querySelector('[name=reply]');
   if(input) input.value='';
   const status=$('#voice-status');
   if(status) status.textContent='';
-  const afterPlayback=askAgain&&submittingVoice?()=>{
+  const afterPlayback=unclear&&submittingVoice?()=>{
     if(modal.open&&input?.isConnected&&!input.value.trim()) listenToCaller();
   }:undefined;
-  speakBot(call.phrase,$('#playback-status'),{askAgain,afterPlayback});
-  if(askAgain) return retryMessage;
+  speakBot(unclear?'retry:unclear':call.phrase,$('#playback-status'),afterPlayback);
+  if(unclear) return retryMessage;
 }
 function callerInput(required=true){
   return field('Реплика абонента',input('reply','','text',(required?'required ':'')+'maxlength="250" autocomplete="off" placeholder="Ответьте голосом или введите реплику"'),true)+
@@ -207,17 +207,17 @@ function openStage(phrases,answers){
     actions(answers.length?'Передать ответ':'Завершить звонок',address?more('Продолжить разговор','resume-call'):noAnswer),
     values=>{
       const reply=values.reply.trim();
-      if(submittingVoice&&!voiceReplyHasEnding(reply)) return repeatCurrentPhrase(true);
+      if(submittingVoice&&!voiceReplyHasEnding(reply)) return promptCallerAgain(true);
       const answer=answers.length?callerIntent(reply):undefined;
-      if(!['optout','refuseHandoff','resume'].includes(answer)&&asksToRepeat(reply)) return repeatCurrentPhrase();
+      if(!['optout','refuseHandoff','resume'].includes(answer)&&asksToRepeat(reply)) return promptCallerAgain();
       if(!answers.length){
-        if(reply&&!isFarewellReply(reply)) return repeatCurrentPhrase(true);
+        if(reply&&!isFarewellReply(reply)) return promptCallerAgain(true);
         call.lines.push('Бот: '+phrase);
         return advanceCall({});
       }
       const correction=call.stage===3&&call.trial&&!call.addressQuestion?trialFields(reply):{};
       const isCorrection=Object.keys(correction).length>0;
-      if(!answer&&!isCorrection) return repeatCurrentPhrase(true);
+      if(!answer&&!isCorrection) return promptCallerAgain(true);
       appendReply(phrase,reply);
       if(isCorrection&&!['optout','refuseHandoff','finish','staff','later','resume'].includes(answer)){
         Object.assign(call.trial,correction);
@@ -342,8 +342,8 @@ function askTrial(index,customPhrase){
     callerInput()+actions('Передать ответ',more('Связь с администратором','trialstaff')),
     values=>{
       const reply=values.reply.trim();
-      if(submittingVoice&&!voiceReplyHasEnding(reply)) return repeatCurrentPhrase(true);
-      if(asksToRepeat(reply)) return repeatCurrentPhrase();
+      if(submittingVoice&&!voiceReplyHasEnding(reply)) return promptCallerAgain(true);
+      if(asksToRepeat(reply)) return promptCallerAgain();
       if(!reply) return 'Ответьте на вопрос, чтобы продолжить.';
       const answer=callerIntent(reply);
       if(['catalog','address','staff','optout','later','finish'].includes(answer)){
@@ -352,7 +352,7 @@ function askTrial(index,customPhrase){
         return advanceCall({answer});
       }
       const fields=trialFields(reply,index);
-      if(!fields[trialKeys[index]]&&!(fields.section&&fields.section!==call.trial.section)) return repeatCurrentPhrase(true);
+      if(!fields[trialKeys[index]]&&!(fields.section&&fields.section!==call.trial.section)) return promptCallerAgain(true);
       appendReply(phrase,reply);
       Object.assign(call.trial,fields);
       nextTrialQuestion();
@@ -773,7 +773,7 @@ function botVoiceKeys(phrase){
   }
   return [];
 }
-function speakBot(phrase=call?.phrase,status=$('#playback-status'),{askAgain=false,afterPlayback}={}){
+function speakBot(phrase=call?.phrase,status=$('#playback-status'),afterPlayback){
   if(!phrase) return;
   if(status) status.textContent='';
   window.speechSynthesis?.cancel();
@@ -784,7 +784,6 @@ function speakBot(phrase=call?.phrase,status=$('#playback-status'),{askAgain=fal
     if(status) status.textContent='Реплика доступна в тексте.';
     return;
   }
-  if(askAgain) keys.unshift('retry:unclear');
   const player=new Audio();
   botAudio=player;
   function playbackFailed(){
